@@ -203,6 +203,16 @@ def validate_response_row(job: Dict[str, Any], msg: Dict[str, Any]) -> Tuple[Opt
     if job["task"] == "librechat_title":
         if raw_items:
             return None, "title_has_tool_call"
+        _TITLE_BAD_SUF_RE = re.compile(
+            r"(?i)((?:[ \t]*[-–—:|/][ \t]*|[ \t]+|^)(?<!\w)("
+            r"title\s+summary|title\s+request|title\s+prompt|title\s+inquiry|title\s+response"
+            r"|title\s+summariz\w*|conversation\s+title|chat\s+title|session\s+title"
+            r"|titel\s*zusammenfassung|titel\s*anfrage|titelanfrage"
+            r"))[\s.!?:;\"'”’\])]*$"
+        )
+        _TITLE_META_ONLY_RE = re.compile(
+            r"(?i)^(?:title\s+summariz\w*.*|title\s+(?:summary|request|only)|(?:concise|short|brief|conversation|chat)\s+title|titel\s*(?:zusammenfassung|anfrage))$"
+        )
         if job["schema_mode"] == "title_struct":
             try:
                 parsed = json.loads(rest)
@@ -212,13 +222,29 @@ def validate_response_row(job: Dict[str, Any], msg: Dict[str, Any]) -> Tuple[Opt
             lg_out = str(parsed.get("language") or "").strip()
             if not isinstance(parsed, dict) or not (2 <= len(ttl) <= 120) or not lg_out:
                 return None, "title_struct_fields"
+            if _TITLE_META_ONLY_RE.match(ttl):
+                return None, "title_meta_echo"
+            m_suf = _TITLE_BAD_SUF_RE.search(ttl)
+            if m_suf:
+                ttl = ttl[: m_suf.start(1)].rstrip(" \t-–—:|/")
+                if len(ttl) < 2 or _TITLE_META_ONLY_RE.match(ttl):
+                    return None, "title_meta_echo"
+                parsed["title"] = ttl
+                rest = json.dumps(parsed, ensure_ascii=False)
             title_check_txt = ttl
         else:
             low = rest.lower()
             if not (2 <= len(rest) <= 120):
                 return None, "title_bad_len"
-            if any(low.startswith(p) for p in ("sure", "here is", "title:", "certainly", "of course")):
+            if any(low.startswith(p) for p in ("sure", "here is", "title:", "titel:", "título:", "titulo:", "titre:", "titolo:", "certainly", "of course")):
                 return None, "title_chatty_prefix"
+            if _TITLE_META_ONLY_RE.match(rest):
+                return None, "title_meta_echo"
+            m_suf = _TITLE_BAD_SUF_RE.search(rest)
+            if m_suf:
+                rest = rest[: m_suf.start(1)].rstrip(" \t-–—:|/")
+                if len(rest) < 2 or _TITLE_META_ONLY_RE.match(rest):
+                    return None, "title_meta_echo"
             title_check_txt = rest
         exp_sc = _expected_script(job["language"])
         got_sc = _detect_script(title_check_txt)

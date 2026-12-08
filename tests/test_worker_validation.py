@@ -96,3 +96,45 @@ def test_worker_schema_and_constants():
     assert worker.CLAIM_TTL_SECONDS == 12 * 3600
     assert "request_sha256" in worker.OUT_SCHEMA.names
     assert "tool_calls" in worker.OUT_SCHEMA.names
+
+
+def test_worker_title_prompt_echo_guards():
+    base_job = {
+        "job_id": "test_job_1",
+        "request_sha256": "0" * 64,
+        "pkg_id": "pkg_S8001",
+        "tier": "standard",
+        "task": "librechat_title",
+        "origin_group": "test",
+        "sim_kind": "test",
+        "language": "en",
+        "schema_mode": "title_comp",
+        "reasoning_effort": "none",
+        "memorization_effort": "none",
+        "expected_op_kind": "TITLE",
+        "messages_json": json.dumps([{"role": "user", "content": "test123"}]),
+        "source": "unit_test",
+    }
+
+    # Meta-only echo is rejected
+    row, err = worker.validate_response_row(base_job, {"content": "Title Summary"})
+    assert row is None and err == "title_meta_echo"
+
+    # Multilingual chatty prefixes are rejected
+    for prefix_title in ("Title: Chess Setup", "Titel: Schach", "Título: Ajedrez", "Titre: Échecs", "Titolo: Scacchi"):
+        row, err = worker.validate_response_row(base_job, {"content": prefix_title})
+        assert row is None and err == "title_chatty_prefix", (prefix_title, row, err)
+
+    # Trailing prompt-echo suffix is cleanly stripped off valid titles
+    row, err = worker.validate_response_row(base_job, {"content": "test123 Title Summary"})
+    assert err is None and row is not None and row["answer_body"] == "test123"
+
+    # Structured title suffix is stripped cleanly and JSON preserved
+    struct_job = {**base_job, "schema_mode": "title_struct"}
+    row, err = worker.validate_response_row(
+        struct_job,
+        {"content": json.dumps({"language": "English", "title": "test123 - Title Request"})},
+    )
+    assert err is None and row is not None
+    assert json.loads(row["answer_body"])["title"] == "test123"
+
