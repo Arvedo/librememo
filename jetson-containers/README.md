@@ -1,10 +1,15 @@
 # NVIDIA Jetson Support (`dusty-nv/jetson-containers`)
 
-LibreMemo's Jetson containers build directly on top of [**`dusty-nv/jetson-containers`**](https://github.com/dusty-nv/jetson-containers) (`dustynv/vllm` and `dustynv/llama_cpp`), eliminating JetPack/L4T CUDA/PyTorch/vLLM compilation boilerplate on **Jetson Orin (64 GB, SM_87)** and **Jetson Thor**.
+## TL;DR
 
-## Option 1 — Quickstart with Prebuilt Base Images (Fastest)
+Run LibreMemo V2 contributor nodes on **Jetson Orin (`64 GB`, `SM_87`)** or **Jetson Thor** using prebuilt `dustynv/vllm` or `dustynv/llama_cpp` base images without compiling JetPack/CUDA/vLLM from scratch.
+
+---
+
+## Option 1 — Prebuilt Base Images
+
 ```bash
-# vLLM FP4 Marlin (recommended on Jetson Orin 64 GB / Thor — drains longctx @ 131k)
+# vLLM FP4 Marlin (Jetson Orin 64 GB / Thor — drains longctx @ 131k)
 docker build -f docker/Dockerfile.jetson -t librememo-jetson .
 docker run -d --restart unless-stopped --runtime nvidia \
   -e HF_TOKEN=hf_... -e CONTRIBUTOR_NAME="Your Name" \
@@ -18,17 +23,18 @@ docker run -d --restart unless-stopped --runtime nvidia \
 ```
 
 ## Option 2 — Build via `dusty-nv/jetson-containers` Package Spec
-Drop `jetson-containers/packages/librememo/` into a `jetson-containers` checkout (or pass `--package-dirs`):
+
+Use `jetson-containers/packages/librememo/` directly inside a `jetson-containers` checkout:
 ```bash
 git clone https://github.com/dusty-nv/jetson-containers
 cd jetson-containers
 bash install.sh
 
-# Build & auto-test on your exact JetPack / L4T version (Orin or Thor)
 jetson-containers build --package-dirs /path/to/librememo/jetson-containers/packages librememo:vllm
 # Or GGUF variant:
 jetson-containers build --package-dirs /path/to/librememo/jetson-containers/packages librememo:llamacpp
 ```
 
-## GitHub Actions Workflow Generation
-Following [`dusty-nv/jetson-containers/.github/workflows/scripts/README.md`](https://github.com/dusty-nv/jetson-containers/blob/master/.github/workflows/scripts/README.md), this repository ships `.github/workflows/jetson-containers.yml` to validate our Jetson package config on every PR and build Orin / Thor ARM64 containers via `workflow_dispatch`.
+## Workflow Validation
+
+This repo includes `.github/workflows/jetson-containers.yml` (following [`dusty-nv/jetson-containers/.github/workflows/scripts/README.md`](https://github.com/dusty-nv/jetson-containers/blob/master/.github/workflows/scripts/README.md)) to validate the package spec on PRs and build ARM64 containers via `workflow_dispatch`.

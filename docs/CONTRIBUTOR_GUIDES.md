@@ -1,14 +1,18 @@
 # Contributor Setup Guides — LibreMemo V2
 
-**Everyone is welcome to contribute — and every single package helps!**
-We are currently in **continuous testing & final Teacher/Judge iteration** (heading toward our **`10B`-token Architecture Preview** of `LibreMemo_1.8B`), so early contributions both feed training and help us catch real-world edge cases. Every valid submission passing automated checks is merged and credited in `CONTRIBUTORS.md`.
+## TL;DR
 
-> **No Git LFS required!** All contributor code lives in this tiny `< 2 MB` GitHub repo (`https://github.com/Arvedo/librememo`), while datasets and teacher weights live cleanly on Hugging Face.
+1. Grab a free Hugging Face **Write** token (`huggingface.co/settings/tokens`).
+2. Run `librememo-detect-hw` or pick your hardware section below (`16 GB` cards must use **GGUF + MoE CPU offload**, because `17.67 GB` NVFP4 OOMs in vLLM).
+3. Contributions help feed early `LibreMemo_1.8B` Looped PLE pretraining batches and surface edge cases as we finalize the `v2-clean-b4` teacher and quality judge toward our `10B`-token preview.
 
-## Core Rules (All Contributors)
-- **Never cap AI outputs:** Zero `max_tokens`, `max_output_tokens`, or thinking-length caps.
-- **Free Hugging Face Write token:** Create one at [`huggingface.co/settings/tokens`](https://huggingface.co/settings/tokens) (Write scope lets the worker open PRs on `refs/pr/*` without write access to `main`).
-- **Auto-detect hardware first:**
+---
+
+## Rules for All Contributors
+
+- **Do not cap outputs or context length:** Omit `max_tokens`, `max_output_tokens`, and thinking-length limits.
+- **Use a Write HF token:** Lets the worker submit community PRs cleanly via `refs/pr/*`.
+- **Optional hardware auto-detection:**
   ```bash
   pip install "git+https://github.com/Arvedo/librememo.git"
   librememo-detect-hw
@@ -18,7 +22,7 @@ We are currently in **continuous testing & final Teacher/Judge iteration** (head
 
 ## 1. 16 GB VRAM GPUs + `>= 32 GB` System RAM (`RTX 4080 SUPER`, `RTX 4080`, `RTX 5060 Ti 16 GB`, `RTX 4070 Ti SUPER`)
 
-> **Why NOT vLLM NVFP4 here?** The `Hy-Memory-30B-A3B-LibreChat-NVFP4` weights alone require **`~17.67 GB` VRAM**, so vLLM will OOM on 16 GB cards. Because this is a sparse MoE (`30B` total / `3B` active), **`llama.cpp` GGUF `Q4_K_M` with MoE expert CPU offload (`-ot ".ffn_.*_exps.=CPU"`)** keeps attention, shared layers, and the `32k` KV cache on GPU while streaming active experts smoothly from system RAM!
+> **Why GGUF instead of vLLM NVFP4 here?** The `Hy-Memory-30B-A3B-LibreChat-NVFP4` weights are `17.67 GB`, which OOMs on `16 GB` GPUs. Because the teacher is a sparse MoE (`30B` total / `3B` active), `llama.cpp` `Q4_K_M` with MoE expert CPU offload (`-ot ".ffn_.*_exps.=CPU"`) keeps attention and the `32k` KV cache on GPU while streaming active experts from system RAM.
 
 **Option A — Prebuilt Docker (`PROFILE=16gb`, Linux / WSL2):**
 ```bash
@@ -49,7 +53,7 @@ librememo-contribute \
 
 ## 2. 22–24 GB VRAM GPUs (`RTX 4090`, `RTX 3090`, `Colab L4`) — `vLLM` NVFP4 @ `32k`
 
-**Option A — Prebuilt Docker (recommended):**
+**Option A — Prebuilt Docker:**
 ```bash
 docker run -d --restart unless-stopped --gpus all \
   -e HF_TOKEN=hf_... -e CONTRIBUTOR_NAME="Your Name" -e PROFILE=4090 \
@@ -78,7 +82,7 @@ librememo-contribute \
 
 ## 3. High-VRAM Nodes (`RTX 5090 32 GB`, `A100 40/80 GB`, `H100 80 GB`, `RTX PRO 6000 96 GB`, `DGX Spark`)
 
-Use `--tier longctx_first` so heavy nodes drain `longctx/` packages (`8k–115k`) first and fall back to `standard/` automatically:
+Uses `--tier longctx_first` so large GPUs drain `longctx/` packages (`8k–115k`) first and fall back to `standard/` afterward:
 ```bash
 # PROFILE: 5090 | a100 | h100 | blackwell | spark
 docker run -d --restart unless-stopped --gpus all \
@@ -88,9 +92,9 @@ docker run -d --restart unless-stopped --gpus all \
 
 ---
 
-## 4. NVIDIA Jetson Orin (`64 GB`, `SM_87`) & Jetson Thor (`dusty-nv/jetson-containers`)
+## 4. NVIDIA Jetson Orin (`64 GB`, `SM_87`) & Jetson Thor
 
-Built directly on [`dusty-nv/jetson-containers`](https://github.com/dusty-nv/jetson-containers) (`dustynv/vllm` or `dustynv/llama_cpp`) — zero manual JetPack compilation! See [`jetson-containers/README.md`](../jetson-containers/README.md) for both Docker and `jetson-containers build` commands:
+Built on [`dusty-nv/jetson-containers`](https://github.com/dusty-nv/jetson-containers) (`dustynv/vllm` or `dustynv/llama_cpp`). See [`jetson-containers/README.md`](../jetson-containers/README.md):
 ```bash
 docker build -f docker/Dockerfile.jetson -t librememo-jetson .
 docker run -d --restart unless-stopped --runtime nvidia \
@@ -105,13 +109,14 @@ docker run -d --restart unless-stopped --runtime nvidia \
 ```bash
 git clone https://github.com/Arvedo/librememo.git && cd librememo
 HF_TOKEN=hf_... CONTRIBUTOR_NAME="Your Name" bash scripts/mac_m4_contribute.sh
-# Optional llama.cpp Metal alternative:
+# Or llama.cpp Metal:
 HF_TOKEN=hf_... CONTRIBUTOR_NAME="Your Name" BACKEND=llamacpp bash scripts/mac_m4_contribute.sh
 ```
-- `>= 48 GB` Unified RAM automatically selects `131,072` ctx & `--tier longctx_first`.
-- `24–32 GB` Unified RAM automatically selects `32,768` ctx & `--tier standard`.
+- `>= 48 GB` unified RAM uses `131,072` context and `--tier longctx_first`.
+- `24–32 GB` unified RAM uses `32,768` context and `--tier standard`.
 
 ---
 
 ## 6. Google Colab (1-Click Notebook)
-Open [`LibreMemo_V2_Colab_Worker.ipynb`](https://colab.research.google.com/drive/1UnmHDdJRdnqjrP828QTZ43qGpd-hEYM4), add `HF_TOKEN` in Colab Secrets, and click **Run All**. Auto-selects `vLLM NVFP4` on `G4`/`H100`/`A100` and `llama.cpp` GGUF on `L4`/`T4`.
+
+Open [`LibreMemo_V2_Colab_Worker.ipynb`](https://colab.research.google.com/drive/1UnmHDdJRdnqjrP828QTZ43qGpd-hEYM4), set `HF_TOKEN` in Colab Secrets, and run all cells. It selects `vLLM NVFP4` on `G4`/`H100`/`A100` and `llama.cpp` GGUF on `L4`/`T4`.

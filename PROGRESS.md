@@ -1,20 +1,23 @@
-# LibreMemo V2 — Live Dataset & Training Progress
+# LibreMemo V2 Progress
 
-This file is automatically refreshed every 6 hours from public Hugging Face dataset metadata.
+## TL;DR
+- **`LibreMemo_1.8B` pretraining:** `2.84B / 10.0B` toward the public architecture preview (`30B` full SFT target).
+- **Packed batches (`batch_01..batch_04`):** `4.00B` real tokens ready.
+- **Synthetic factory:** `2.96B` est. tokens across `4,669` merged packages (`1` contributor(s)).
 
-*Last auto-updated: `2026-12-08 20:25 UTC` via [`.github/workflows/update-progress.yml`](.github/workflows/update-progress.yml)*
+Updated: `2026-12-08 22:23 UTC`
 
-| Milestone / Stream | Current Verified Volume | Progress | Status / Source |
+| Stream | Current Volume | Progress | Link |
 | :--- | :---: | :--- | :--- |
 | **Packed Training Dataset (`batch_01..batch_04`)** | **`4.00B` real tokens** (`4 × 1B` batches) | `[########------------] 40.0%` to `10B` preview | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
-| **`LibreMemo_1.8B` Live Pretraining** | **`2.84B` / `10.0B`** preview (`30B` full) | `[######--------------] 28.4%` (`9.5%` of `30B`) | Architecture Preview unlocks at **`10B` tokens** |
-| **Synthetic Specialist Factory (`pkg >= 1000`)** | **`2.94B` est. tokens** (`4,639` pkgs, `1,901,142` rows) | `1` contributor(s) | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
-| **Clean Filtered Specialist Split** | **`2.56B` est. tokens** (`1,690,845` clean rows) | Clean-room filtered | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
-| **General Multilingual / STEM Feeding Corpus** | **`3.78B` est. tokens** (`7` balanced groups) | `55%` of `B01–B06` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) |
-| **Teacher & Judge Phase** | Active testing on `v2-clean-b3` — finalizing `v2-clean-b4` (final Teacher) + Quality Judge | Continuous testing | [`Hy-Memory-30B-A3B-LibreChat`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) |
+| **`LibreMemo_1.8B` Pretraining** | **`2.84B` / `10.0B`** preview (`30B` full) | `[######--------------] 28.4%` (`9.5%` of `30B`) | Architecture preview checkpoint at **`10B` tokens** |
+| **Synthetic Specialist Factory (`pkg >= 1000`)** | **`2.96B` est. tokens** (`4,669` pkgs, `1,914,363` rows) | `1` contributor(s) | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
+| **Filtered Specialist Split** | **`2.56B` est. tokens** (`1,690,845` rows) | Deduplicated & linted | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
+| **General Multilingual / STEM Corpus (`V2`)** | **`3.78B` est. tokens** (`7` groups) | Stage 1a covered (`B01–B06`); `5B` cap before `nate-base-v3` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) |
+| **Teacher & Judge Status** | Active testing on `v2-clean-b3` — finalizing `v2-clean-b4` (final Teacher) + Quality Judge | Active testing | [`Hy-Memory-30B-A3B-LibreChat`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) |
 
-## Release Roadmap
-1. **Phase 1 — Continuous Testing & Teacher Finalization (Current):** Continuously auditing synthetic traces with Apache-2.0 `Qwen4-35B-A3B` and finalizing the **`v2-clean-b4`** Teacher + Quality Judge.
-2. **Phase 2 — Full-Scale Community Generation:** Scale clean synthetic generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) with the finalized Teacher + Judge.
-3. **Phase 3 — `10B`-Token Architecture Preview:** Publish a public preview checkpoint of **`LibreMemo_1.8B_E312.7M-630.3M`** (`DDPLQwen4ExpForCausalLM`) once pretraining crosses **`10 billion` tokens**.
-4. **Phase 4 — `30B`-Token SFT Release & Post-Training:** Complete the full `30 × 1B` rolling curriculum and evaluate Chunk-Level GRPO post-training.
+## Roadmap
+1. **Phase 1 — Pipeline Testing & Teacher Finalization (Current):** Auditing synthetic traces with Apache-2.0 `Qwen4-35B-A3B` and finalizing the `v2-clean-b4` teacher and quality judge.
+2. **Phase 2 — Full-Scale Community Generation:** Scale synthetic generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) once the final teacher and judge are ready.
+3. **Phase 3 — `10B`-Token Architecture Preview:** Publish a public preview checkpoint of **`LibreMemo_1.8B_E312.7M-630.3M`** (`DDPLQwen4ExpForCausalLM`) once pretraining passes **`10 billion` tokens**.
+4. **Phase 4 — `30B`-Token SFT Release & Post-Training:** Finish the `30 × 1B` rolling pretraining schedule and evaluate Chunk-Level GRPO post-training.

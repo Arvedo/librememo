@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-"""Refresh live Hugging Face dataset & training progress in PROGRESS.md and README.md.
+"""Refresh Hugging Face dataset & training counters in PROGRESS.md.
 
-Intended for scheduled GitHub Actions (`.github/workflows/update-progress.yml`) and
-manual local refreshes. Uses only public HF metadata (no token required).
+Uses only public Hugging Face metadata (no token required) and leaves README.md untouched.
 """
 
 from __future__ import annotations
 
 import json
-import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict
@@ -53,13 +51,13 @@ def main() -> int:
     train_stats = _fetch_json(TRAINING_REPO, "DATASET_STATS.json")
     packed_batches = int(train_stats.get("packed_batches_ready") or 4)
     packed_tokens_b = float(train_stats.get("packed_training_tokens_b") or 4.00)
-    trained_tokens_b = float(train_stats.get("model_trained_tokens_b") or 2.75)
+    trained_tokens_b = float(train_stats.get("model_trained_tokens_b") or 2.92)
     clean_spec_tokens_b = float(train_stats.get("clean_specialist_est_tokens_b") or (factory_tokens / 1e9))
     clean_spec_rows = int(train_stats.get("clean_specialist_rows") or factory_rows)
     nate_tokens_b = float(train_stats.get("nate_base_v2_est_tokens_b") or 3.78)
     teacher_status = str(
         train_stats.get("teacher_status")
-        or "Active testing on `v2-clean-b3` — finalizing `v2-clean-b4` (final Teacher) + Quality Judge"
+        or "Active testing on `v2-clean-b3` while finalizing `v2-clean-b4` and the quality judge"
     )
 
     preview_target_b = 10.0
@@ -68,42 +66,33 @@ def main() -> int:
     trained_preview_pct = 100.0 * trained_tokens_b / preview_target_b
     full_pct = 100.0 * trained_tokens_b / full_target_b
 
-    block = "\n".join([
-        f"*Last auto-updated: `{now_utc}` via [`.github/workflows/update-progress.yml`](.github/workflows/update-progress.yml)*",
+    progress_md = "\n".join([
+        "# LibreMemo V2 Progress",
         "",
-        "| Milestone / Stream | Current Verified Volume | Progress | Status / Source |",
+        "## TL;DR",
+        f"- **`LibreMemo_1.8B` pretraining:** `{trained_tokens_b:.2f}B / {preview_target_b:.1f}B` toward the public architecture preview (`{full_target_b:.0f}B` full SFT target).",
+        f"- **Packed batches (`batch_01..batch_{packed_batches:02d}`):** `{packed_tokens_b:.2f}B` real tokens ready.",
+        f"- **Synthetic factory:** `{factory_tokens / 1e9:.2f}B` est. tokens across `{factory_pkgs:,}` merged packages (`{n_contributors}` contributor(s)).",
+        "",
+        f"Updated: `{now_utc}`",
+        "",
+        "| Stream | Current Volume | Progress | Link |",
         "| :--- | :---: | :--- | :--- |",
         f"| **Packed Training Dataset (`batch_01..batch_{packed_batches:02d}`)** | **`{packed_tokens_b:.2f}B` real tokens** (`{packed_batches} × 1B` batches) | `{_bar(packed_preview_pct)}` to `10B` preview | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |",
-        f"| **`LibreMemo_1.8B` Live Pretraining** | **`{trained_tokens_b:.2f}B` / `10.0B`** preview (`{full_target_b:.0f}B` full) | `{_bar(trained_preview_pct)}` (`{full_pct:.1f}%` of `30B`) | Architecture Preview unlocks at **`10B` tokens** |",
+        f"| **`LibreMemo_1.8B` Pretraining** | **`{trained_tokens_b:.2f}B` / `10.0B`** preview (`{full_target_b:.0f}B` full) | `{_bar(trained_preview_pct)}` (`{full_pct:.1f}%` of `30B`) | Architecture preview checkpoint at **`10B` tokens** |",
         f"| **Synthetic Specialist Factory (`pkg >= 1000`)** | **`{factory_tokens / 1e9:.2f}B` est. tokens** (`{factory_pkgs:,}` pkgs, `{factory_rows:,}` rows) | `{n_contributors}` contributor(s) | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |",
-        f"| **Clean Filtered Specialist Split** | **`{clean_spec_tokens_b:.2f}B` est. tokens** (`{clean_spec_rows:,}` clean rows) | Clean-room filtered | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |",
-        f"| **General Multilingual / STEM Feeding Corpus** | **`{nate_tokens_b:.2f}B` est. tokens** (`7` balanced groups) | `55%` of `B01–B06` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) |",
-        f"| **Teacher & Judge Phase** | {teacher_status} | Continuous testing | [`Hy-Memory-30B-A3B-LibreChat`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) |",
-    ])
-
-    progress_md = "\n".join([
-        "# LibreMemo V2 — Live Dataset & Training Progress",
+        f"| **Filtered Specialist Split** | **`{clean_spec_tokens_b:.2f}B` est. tokens** (`{clean_spec_rows:,}` rows) | Deduplicated & linted | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |",
+        f"| **General Multilingual / STEM Corpus (`V2`)** | **`{nate_tokens_b:.2f}B` est. tokens** (`7` groups) | Stage 1a covered (`B01–B06`); `5B` cap before `nate-base-v3` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) |",
+        f"| **Teacher & Judge Status** | {teacher_status} | Active testing | [`Hy-Memory-30B-A3B-LibreChat`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) |",
         "",
-        "This file is automatically refreshed every 6 hours from public Hugging Face dataset metadata.",
-        "",
-        block,
-        "",
-        "## Release Roadmap",
-        "1. **Phase 1 — Continuous Testing & Teacher Finalization (Current):** Continuously auditing synthetic traces with Apache-2.0 `Qwen4-35B-A3B` and finalizing the **`v2-clean-b4`** Teacher + Quality Judge.",
-        "2. **Phase 2 — Full-Scale Community Generation:** Scale clean synthetic generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) with the finalized Teacher + Judge.",
-        "3. **Phase 3 — `10B`-Token Architecture Preview:** Publish a public preview checkpoint of **`LibreMemo_1.8B_E312.7M-630.3M`** (`DDPLQwen4ExpForCausalLM`) once pretraining crosses **`10 billion` tokens**.",
-        "4. **Phase 4 — `30B`-Token SFT Release & Post-Training:** Complete the full `30 × 1B` rolling curriculum and evaluate Chunk-Level GRPO post-training.",
+        "## Roadmap",
+        "1. **Phase 1 — Pipeline Testing & Teacher Finalization (Current):** Auditing synthetic traces with Apache-2.0 `Qwen4-35B-A3B` and finalizing the `v2-clean-b4` teacher and quality judge.",
+        "2. **Phase 2 — Full-Scale Community Generation:** Scale synthetic generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) once the final teacher and judge are ready.",
+        "3. **Phase 3 — `10B`-Token Architecture Preview:** Publish a public preview checkpoint of **`LibreMemo_1.8B_E312.7M-630.3M`** (`DDPLQwen4ExpForCausalLM`) once pretraining passes **`10 billion` tokens**.",
+        "4. **Phase 4 — `30B`-Token SFT Release & Post-Training:** Finish the `30 × 1B` rolling pretraining schedule and evaluate Chunk-Level GRPO post-training.",
         "",
     ])
     (REPO_ROOT / "PROGRESS.md").write_text(progress_md, encoding="utf-8", newline="\n")
-
-    readme_path = REPO_ROOT / "README.md"
-    if readme_path.is_file():
-        txt = readme_path.read_text(encoding="utf-8")
-        pattern = re.compile(r"<!-- PROGRESS:START -->.*?<!-- PROGRESS:END -->", re.DOTALL)
-        replacement = f"<!-- PROGRESS:START -->\n{block}\n<!-- PROGRESS:END -->"
-        if pattern.search(txt):
-            readme_path.write_text(pattern.sub(replacement, txt, count=1), encoding="utf-8", newline="\n")
 
     print(f"[PROGRESS OK] factory={factory_tokens/1e9:.3f}B ({factory_pkgs} pkgs), packed={packed_tokens_b:.2f}B, trained={trained_tokens_b:.2f}B")
     return 0
