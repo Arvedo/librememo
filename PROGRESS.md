@@ -2,14 +2,14 @@
 
 This file is automatically refreshed every 6 hours from public Hugging Face dataset metadata.
 
-*Last auto-updated: `2026-12-08 18:17 UTC` via [`.github/workflows/update-progress.yml`](.github/workflows/update-progress.yml)*
+*Last auto-updated: `2026-12-08 18:36 UTC` via [`.github/workflows/update-progress.yml`](.github/workflows/update-progress.yml)*
 
 | Milestone / Stream | Current Verified Volume | Progress | Status / Source |
 | :--- | :---: | :--- | :--- |
 | **Packed Training Dataset (`batch_01..batch_04`)** | **`4.00B` real tokens** (`4 × 1B` batches) | `[########------------] 40.0%` to `10B` preview | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
 | **`LibreMemo_1.8B` Live Pretraining** | **`2.75B` / `10.0B`** preview (`30B` full) | `[######--------------] 27.5%` (`9.2%` of `30B`) | Architecture Preview unlocks at **`10B` tokens** |
-| **Synthetic Specialist Factory (`pkg >= 1000`)** | **`2.91B` est. tokens** (`4,589` pkgs, `1,880,110` rows) | `1` contributor(s) | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
-| **Clean Filtered Specialist Split** | **`2.91B` est. tokens** (`1,880,110` clean rows) | Clean-room filtered | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
+| **Synthetic Specialist Factory (`pkg >= 1000`)** | **`2.92B` est. tokens** (`4,594` pkgs, `1,882,001` rows) | `1` contributor(s) | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
+| **Clean Filtered Specialist Split** | **`2.54B` est. tokens** (`1,676,474` clean rows) | Clean-room filtered | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
 | **General Multilingual / STEM Feeding Corpus** | **`3.78B` est. tokens** (`7` balanced groups) | `55%` of `B01–B06` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) |
 | **Teacher & Judge Phase** | Active testing on `v2-clean-b3` — finalizing `v2-clean-b4` (final Teacher) + Quality Judge | Continuous testing | [`Hy-Memory-30B-A3B-LibreChat`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) |
 
