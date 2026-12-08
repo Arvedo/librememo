@@ -1,0 +1,21 @@
+FROM vllm/vllm-openai:latest
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    HF_HOME=/cache/huggingface \
+    BACKEND=vllm \
+    PROFILE=4090 \
+    MAX_PACKAGES=999
+
+WORKDIR /app
+COPY pyproject.toml requirements.txt README.md LICENSE NOTICE /app/
+COPY src /app/src
+COPY librememo_worker.py /app/librememo_worker.py
+COPY docker/entrypoint.sh /app/entrypoint.sh
+
+RUN pip install --no-cache-dir --no-build-isolation -e . \
+ && sed -i 's/\r$//' /app/entrypoint.sh \
+ && chmod +x /app/entrypoint.sh
+
+VOLUME ["/cache"]
+ENTRYPOINT ["/app/entrypoint.sh"]

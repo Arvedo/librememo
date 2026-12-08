@@ -1,0 +1,37 @@
+name: Update Live Dataset & Training Progress
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-progress:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install lightweight HF client
+        run: pip install -q huggingface_hub
+
+      - name: Fetch live Hugging Face dataset stats & update PROGRESS.md / README.md
+        run: python scripts/update_progress.py
+
+      - name: Commit updated progress if changed
+        run: |
+          if ! git diff --quiet PROGRESS.md README.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add PROGRESS.md README.md
+            git commit -m "chore(progress): refresh live Hugging Face dataset counters"
+            git push
+          else
+            echo "No progress changes detected."
+          fi

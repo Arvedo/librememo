@@ -1,0 +1,13 @@
+Apache License
+Version 2.0, January 2004
+http://www.apache.org/licenses/
+
+LibreMemo V2 Open-Source Compact BPE + Modular Macro-Token Tokenizer (65,536 slots)
+Trained clean-room from scratch strictly on commercially permissive
+Apache-2.0 / MIT / ODC-By-1.0 / CC-BY-4.0 / CC0-1.0 corpora.
+
+Disclaimer & Attribution:
+LibreMemo is an independent, unofficial research project and is NOT affiliated with,
+endorsed by, or released by Alibaba or the Qwen Team. Huge thanks to the Qwen Team
+(and Hugging Face) for open-sourcing the Apache-2.0 Qwen4Exp base architecture and
+tooling that this research builds upon.

@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "librememo"
+version = "0.2.0"
+description = "LibreMemo V2 — Open-source tooling, distributed synthetic data contributor worker, Docker/Jetson containers, and agent skills for LibreMemo_1.8B."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Arved Oberstrass", email = "arvedo@live.de"},
+]
+keywords = ["llm", "memory", "librechat", "synthetic-data", "vllm", "llama-cpp", "jetson", "mlx"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "requests>=2.31.0",
+    "pyarrow>=15.0.0",
+    "huggingface_hub>=0.26.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+mlx = [
+    "mlx-lm>=0.22.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/Arvedo/librememo"
+Repository = "https://github.com/Arvedo/librememo"
+Issues = "https://github.com/Arvedo/librememo/issues"
+"Synthetic Work Queue (HF)" = "https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory"
+"Clean Training Dataset (HF)" = "https://huggingface.co/datasets/arvedo/librememo-v2-training-data"
+"Base Feeding Corpus (HF)" = "https://huggingface.co/datasets/arvedo/nate-base-v2"
+
+[project.scripts]
+librememo-contribute = "librememo.worker:main"
+librememo-detect-hw = "librememo.cli:detect_hw_main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = ["E501", "E402", "E701", "E702", "E731"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
