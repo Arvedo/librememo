@@ -16,6 +16,11 @@ Updated: `2026-12-09 00:20 UTC`
 | **General Multilingual / STEM Corpus (`V2`)** | **`3.78B` est. tokens** (`7` groups) | Stage 1a covered (`B01–B06`); `5B` cap before `nate-base-v3` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) |
 | **Teacher & Judge Status** | `v2-clean-b4` (`b4-dpo`) Teacher LIVE — finalizing Quality Judge | `v2-clean-b4` (`b4-dpo`) LIVE | [`Hy-Memory-30B-A3B-LibreChat`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) |
 
+## Specialist Token Targets
+- **10B preview (`B01–B10`):** needs `6.16B` real specialist tokens
+- **16B (`B01–B16`):** needs `11.35B` real specialist tokens
+- **30B (`B01–B30`):** needs `23.63B` real specialist tokens
+
 ## Roadmap
 1. **Phase 1 — Teacher `v2-clean-b4` (`b4-dpo`) Released & Quality Judge Finalization (Current):** **`v2-clean-b4`** (`b4-dpo`) is live across `NVFP4`, `GGUF`, and `MLX-4bit` (`84.11%` Gate `6a–6f`, `100.00%` Gate `6m`, `93.9%` live factory acceptance) while finalizing the dedicated Quality Judge.
 2. **Phase 2 — Full-Scale Community Generation:** Scale synthetic generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `v2-clean-b4` and apply the locked Quality Judge across all shards.
