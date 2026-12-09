@@ -145,7 +145,7 @@ shutil.copy2(p, '${PARSER_FILE}')
 
 elif [ "$BACKEND" = "llamacpp" ]; then
   GGUF_REPO="${GGUF_REPO:-arvedo/Hy-Memory-30B-A3B-LibreChat-GGUF}"
-  GGUF_FILE="${GGUF_FILE:-Hy-Memory-30B-A3B-LibreChat-v2-b3-Q4_K_M.gguf}"
+  GGUF_FILE="${GGUF_FILE:-Hy-Memory-30B-A3B-LibreChat-v2-b4-Q4_K_M.gguf}"
   case "$PROFILE" in
     16gb|4080|4080super|5060ti)
       # 16 GB VRAM + >=32 GB RAM (RTX 4080 SUPER, 4080, 5060 Ti 16 GB, 4070 Ti SUPER):
@@ -270,7 +270,7 @@ WORKER_ARGS=(
   --work-dir /cache/worker
   --hardware "$HW_LABEL"
   --quant-format "$QUANT_LABEL"
-  --teacher-version "${TEACHER_VERSION:-v2-clean-b3}"
+  --teacher-version "${TEACHER_VERSION:-v2-clean-b4}"
   --resume
 )
 if [ -n "${CONTRIBUTOR_NAME:-}" ]; then

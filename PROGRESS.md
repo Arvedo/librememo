@@ -14,10 +14,10 @@ Updated: `2026-12-09 00:20 UTC`
 | **Synthetic Specialist Factory (`pkg >= 1000`)** | **`2.99B` est. tokens** (`4,709` pkgs, `1,932,498` rows) | `1` contributor(s) | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
 | **Filtered Specialist Split** | **`2.56B` est. tokens** (`1,690,845` rows) | Deduplicated & linted | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
 | **General Multilingual / STEM Corpus (`V2`)** | **`3.78B` est. tokens** (`7` groups) | Stage 1a covered (`B01–B06`); `5B` cap before `nate-base-v3` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) |
-| **Teacher & Judge Status** | Active testing on `v2-clean-b3` — finalizing `v2-clean-b4` (final Teacher) + Quality Judge | Active testing | [`Hy-Memory-30B-A3B-LibreChat`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) |
+| **Teacher & Judge Status** | `v2-clean-b4` (`b4-dpo`) Teacher LIVE — finalizing Quality Judge | `v2-clean-b4` (`b4-dpo`) LIVE | [`Hy-Memory-30B-A3B-LibreChat`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) |
 
 ## Roadmap
-1. **Phase 1 — Pipeline Testing & Teacher Finalization (Current):** Auditing synthetic traces with Apache-2.0 `Qwen4-35B-A3B` and finalizing the `v2-clean-b4` teacher and quality judge.
-2. **Phase 2 — Full-Scale Community Generation:** Scale synthetic generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) once the final teacher and judge are ready.
+1. **Phase 1 — Teacher `v2-clean-b4` (`b4-dpo`) Released & Quality Judge Finalization (Current):** **`v2-clean-b4`** (`b4-dpo`) is live across `NVFP4`, `GGUF`, and `MLX-4bit` (`84.11%` Gate `6a–6f`, `100.00%` Gate `6m`, `93.9%` live factory acceptance) while finalizing the dedicated Quality Judge.
+2. **Phase 2 — Full-Scale Community Generation:** Scale synthetic generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `v2-clean-b4` and apply the locked Quality Judge across all shards.
 3. **Phase 3 — `10B`-Token Architecture Preview:** Publish a public preview checkpoint of **`LibreMemo_1.8B_E312.7M-630.3M`** (`DDPLQwen4ExpForCausalLM`) once pretraining passes **`10 billion` tokens**.
 4. **Phase 4 — `30B`-Token SFT Release & Post-Training:** Finish the `30 × 1B` rolling pretraining schedule and evaluate Chunk-Level GRPO post-training.

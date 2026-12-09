@@ -29,14 +29,14 @@ if [ "$RAM_GB" -ge 48 ]; then
   DEFAULT_WORKERS=4
   DEFAULT_BATCH_PACKAGES=2
   DEFAULT_MLX_REPO="arvedo/Hy-Memory-30B-A3B-LibreChat-MLX-4bit"
-  DEFAULT_GGUF_FILE="Hy-Memory-30B-A3B-LibreChat-v2-b3-Q4_K_M.gguf"
+  DEFAULT_GGUF_FILE="Hy-Memory-30B-A3B-LibreChat-v2-b4-Q4_K_M.gguf"
 elif [ "$RAM_GB" -ge 24 ]; then
   DEFAULT_TIER="standard"
   DEFAULT_CTX=32768
   DEFAULT_WORKERS=2
   DEFAULT_BATCH_PACKAGES=1
   DEFAULT_MLX_REPO="arvedo/Hy-Memory-30B-A3B-LibreChat-MLX-4bit"
-  DEFAULT_GGUF_FILE="Hy-Memory-30B-A3B-LibreChat-v2-b3-Q4_K_M.gguf"
+  DEFAULT_GGUF_FILE="Hy-Memory-30B-A3B-LibreChat-v2-b4-Q4_K_M.gguf"
 else
   echo "[ERROR] Detected ${RAM_GB} GB Unified RAM (< 24 GB minimum for the 30B-A3B teacher)."
   exit 1
@@ -139,7 +139,7 @@ WORKER_ARGS=(
   --work-dir "$CACHE_DIR/worker"
   --hardware "Apple-${RAM_GB}GB-Metal"
   --quant-format "$QUANT_LABEL"
-  --teacher-version "${TEACHER_VERSION:-v2-clean-b3}"
+  --teacher-version "${TEACHER_VERSION:-v2-clean-b4}"
   --resume
 )
 if [ -n "${CONTRIBUTOR_NAME:-}" ]; then

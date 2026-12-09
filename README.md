@@ -7,7 +7,7 @@
 
 ## TL;DR
 
-**LibreMemo V2** is a compact, multilingual, long-context specialist model (`LibreMemo_1.8B_E312.7M-630.3M`) built for **LibreChat memory management (`set_memory` / `delete_memory`) and 28-language chat titles**. It pairs a `30B`-parameter fine-tuned teacher (`Hy-Memory-30B-A3B-LibreChat`) with a distributed Hugging Face data factory so anyone with a `>= 16 GB` GPU or Apple Silicon Mac can help generate training traces. Right now we are finalizing the `v2-clean-b4` teacher and quality judge while pretraining toward a public **`10B`-token architecture preview** (followed by a full `30B`-token release). See [PROGRESS.md](PROGRESS.md) for current numbers.
+**LibreMemo V2** is a compact, multilingual, long-context specialist model (`LibreMemo_1.8B_E312.7M-630.3M`) built for **LibreChat memory management (`set_memory` / `delete_memory`) and 28-language chat titles**. It pairs a `30B`-parameter fine-tuned teacher (`Hy-Memory-30B-A3B-LibreChat` **`v2-clean-b4` / `b4-dpo` LIVE**) with a distributed Hugging Face data factory so anyone with a `>= 16 GB` GPU or Apple Silicon Mac can help generate training traces. Right now **`v2-clean-b4`** (`b4-dpo`) is live across `NVFP4`, `GGUF`, and `MLX-4bit` while we finalize the quality judge and pretrain toward a public **`10B`-token architecture preview** (followed by a full `30B`-token release). See [PROGRESS.md](PROGRESS.md) for current numbers.
 
 > **Unofficial research project:** LibreMemo is independent and **not affiliated with, endorsed by, or released by Alibaba, the Qwen Team, Tencent, OpenAI, Mistral AI, or AllenAI**. Thanks to the **Qwen Team** (`Apache-2.0` `Qwen4Exp` & `Qwen4-35B-A3B`), **Tencent Hunyuan Team** (`Apache-2.0` `Hy-Memory-30B-A3B`), **OpenAI** (`gpt-oss-20b`), **Mistral AI** (`Mistral-Nemo-Base-2407`), **AllenAI** (`WildChat-4.8M`), **`dusty-nv/jetson-containers`**, and **Hugging Face**.
 
@@ -25,10 +25,10 @@ Instead of keeping an entire `2B`-class dense model in VRAM for narrow memory an
 
 ## Project Plan & Where We Are Right Now
 
-1. **Phase 1 — Pipeline Testing & Teacher Finalization *(Current)*:**
-   We are running distributed test generation with Teacher `v2-clean-b3` while auditing traces using Apache-2.0 `Qwen4-35B-A3B` to lock in the **final `v2-clean-b4` teacher and dedicated quality judge**. Contributions made right now already enter early pretraining batches and help expose edge cases before full scale-up.
+1. **Phase 1 — Teacher `v2-clean-b4` (`b4-dpo`) LIVE & Quality Judge Finalization *(Current)*:**
+   **`v2-clean-b4` (`b4-dpo`)** is now live across `NVFP4`, `GGUF`, and `MLX-4bit` (`84.11%` Gate `6a–6f`, `100.00%` Gate `6m`, `93.9%` live `standard` factory acceptance) while we finalize the dedicated **quality judge** with Apache-2.0 `Qwen4-35B-A3B`. Contributions made right now directly enter rolling pretraining batches.
 2. **Phase 2 — Full-Scale Community Generation:**
-   Once `v2-clean-b4` and the quality judge are locked in, we open full-scale generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) to fill the remaining rolling training batches.
+   Scale generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `v2-clean-b4` and apply the locked quality judge across all incoming shards to fill the remaining rolling training batches.
 3. **Phase 3 — `10B`-Token Architecture Preview:**
    Pretraining runs in rolling `1B`-token batches (`4 × 1B` batches packed so far). When training crosses **`10 billion` tokens**, we will release a public architecture preview checkpoint of `LibreMemo_1.8B_E312.7M-630.3M`.
 4. **Phase 4 — `30B`-Token SFT Release & Post-Training:**
@@ -47,7 +47,8 @@ See [PROGRESS.md](PROGRESS.md) for current dataset and training counters.
 | **Distributed Work Queue** | **[`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory)** | Open request packages (`requests/standard/` & `requests/longctx/`) and accepted contributor PRs (`submissions/`). |
 | **Multilingual / STEM Base Corpus** | **[`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2)** | General pretraining corpus across 7 capability groups mixed `55/45` with specialist data in early batches (`~5B` cap before `nate-base-v3`). |
 | **V2 Tokenizer (`Apache-2.0`)** | **[`arvedo/librememo-v2-tokenizer`](https://huggingface.co/arvedo/librememo-v2-tokenizer)** | Custom `65,536`-slot tokenizer (BPE + Apache-2.0 donors + JSON/tool super-tokens). |
-| **Teacher Models (`Apache-2.0`)** | [`NVFP4`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) · [`GGUF`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-GGUF) · [`MLX-4bit`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-MLX-4bit) | Fine-tuned `Hy-Memory-30B-A3B-LibreChat` (`v2-clean-b3`; finalizing `v2-clean-b4`) for memory/title trace generation. |
+| **Teacher Models (`Apache-2.0`)** | [`NVFP4`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) · [`GGUF`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-GGUF) · [`MLX-4bit`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-MLX-4bit) | Fine-tuned `Hy-Memory-30B-A3B-LibreChat` (`v2-clean-b4` / `b4-dpo` LIVE) for memory/title trace generation. |
+| **Teacher Training Dataset** | [`arvedo/librememo-v2-teacher-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-teacher-training-data) | Legally audited `63,278` SFT items + `14,807` DPO pairs + eval gates & calibration (`Apache-2.0` / `MIT` / `Tencent Hunyuan`). |
 
 ---
 
@@ -79,7 +80,7 @@ Detailed step-by-step instructions live in [`docs/CONTRIBUTOR_GUIDES.md`](docs/C
 
 ## Current Limitations
 
-- **Synthetic training data is still evolving:** Current batches use iterative `v2-clean-b2`/`b3` traces. Audits with Apache-2.0 `Qwen4-35B-A3B` improved clean pass rate from `50.0%` to `70.6%` (`bad rows: 16.3% -> 8.7%`), though multi-step deletes (`DEL_PLUS_SET`) and token-limit evictions still benefit from `v2-clean-b4` and our upcoming quality judge.
+- **Synthetic training data is still evolving:** Earlier pretraining batches (`B01–B04`) include iterative `v2-clean-b2`/`b3` traces (`v2-clean-b3` improved clean pass rate `50.0% -> 70.6%` and halved bad rows `16.3% -> 8.7%`). **`v2-clean-b4` (`b4-dpo`) is now live** (`100.00%` Gate `6m` short-input titles, `93.9%` live `standard` factory acceptance) while our upcoming dedicated quality judge targets remaining multi-step delete (`DEL_PLUS_SET`) and long-context edge cases.
 - **Base corpus refinement ongoing:** Both `arvedo/librememo-v2-synth-factory` and `arvedo/nate-base-v2` are actively cleaned and rebalanced (`nate-base-v2` caps at `~5B` tokens, followed by the fully judged `nate-base-v3`).
 - **Limited compute & funding:** LibreMemo is an independent, self-funded project constrained by available GPU compute and budget.
 

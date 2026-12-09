@@ -4,7 +4,7 @@
 
 1. Grab a free Hugging Face **Write** token (`huggingface.co/settings/tokens`).
 2. Run `librememo-detect-hw` or pick your hardware section below (`16 GB` cards must use **GGUF + MoE CPU offload**, because `17.67 GB` NVFP4 OOMs in vLLM).
-3. Contributions help feed early `LibreMemo_1.8B` Looped PLE pretraining batches and surface edge cases as we finalize the `v2-clean-b4` teacher and quality judge toward our `10B`-token preview.
+3. Contributions help feed early `LibreMemo_1.8B` Looped PLE pretraining batches using Teacher **`v2-clean-b4`** (`b4-dpo`) as we finalize the quality judge toward our `10B`-token preview.
 
 ---
 
@@ -37,7 +37,7 @@ pip install "git+https://github.com/Arvedo/librememo.git"
 huggingface-cli login
 
 # Terminal 1: llama-server (attention + KV cache on GPU, MoE experts in RAM)
-llama-server -hf arvedo/Hy-Memory-30B-A3B-LibreChat-GGUF:Hy-Memory-30B-A3B-LibreChat-v2-b3-Q4_K_M.gguf \
+llama-server -hf arvedo/Hy-Memory-30B-A3B-LibreChat-GGUF:Hy-Memory-30B-A3B-LibreChat-v2-b4-Q4_K_M.gguf \
   --jinja -fa on -ngl 99 --kv-unified -ot ".ffn_.*_exps.=CPU" \
   -c 32768 -ctk q8_0 -ctv q8_0 -np 2 --alias hy-memory-v2-clean --port 8000
 

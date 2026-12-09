@@ -5,7 +5,7 @@ description: Automatically detect hardware (GPU VRAM / Apple Silicon Unified RAM
 
 # LibreMemo V2 Distributed Synthetic Data Contributor Skill
 
-You are helping the user contribute clean, verified synthetic training data to **`arvedo/librememo-v2-synth-factory`** using the open **`Apache-2.0`** teacher **`Hy-Memory-30B-A3B-LibreChat` (`v2-clean-b3` — finalizing `v2-clean-b4`)**.
+You are helping the user contribute clean, verified synthetic training data to **`arvedo/librememo-v2-synth-factory`** using the open **`Apache-2.0`** teacher **`Hy-Memory-30B-A3B-LibreChat` (`v2-clean-b4` / `b4-dpo` LIVE)**.
 
 - **Code lives on GitHub (zero Git LFS):** [`https://github.com/Arvedo/librememo`](https://github.com/Arvedo/librememo) — **NEVER** ask the user to `git clone` or `git lfs pull` the 47+ GB Hugging Face dataset repo! Install the lightweight Python package directly via `pip install git+https://github.com/Arvedo/librememo.git` (or pull a prebuilt GHCR Docker image `ghcr.io/arvedo/librememo-{vllm,llamacpp,jetson}:latest`).
 - **Datasets & Models live on Hugging Face:**
@@ -41,14 +41,14 @@ Match to the verified hardware matrix below:
 
 | Hardware Detected | Recommended Model Repo & File | Engine | Context (`-c` / `--max-model-len`) | Worker `--tier`, `--workers` & `--batch-packages` |
 | :--- | :--- | :--- | :---: | :--- |
-| **Apple Silicon (`>= 48 GB` RAM, e.g. M4 256 GB)** | `arvedo/Hy-Memory-30B-A3B-LibreChat-MLX-4bit` *(or GGUF `v2-b3-Q4_K_M`)* | `mlx_lm.server` *(or `llama-server` Metal)* | `131072` | `--tier longctx_first --workers 4 --batch-packages 2` |
-| **Apple Silicon (`24–32 GB` RAM)** | `arvedo/Hy-Memory-30B-A3B-LibreChat-MLX-4bit` *(or GGUF `v2-b3-Q4_K_M`)* | `mlx_lm.server` *(or `llama-server` Metal)* | `32768` | `--tier standard --workers 2 --batch-packages 1` |
+| **Apple Silicon (`>= 48 GB` RAM, e.g. M4 256 GB)** | `arvedo/Hy-Memory-30B-A3B-LibreChat-MLX-4bit` *(or GGUF `v2-b4-Q4_K_M`)* | `mlx_lm.server` *(or `llama-server` Metal)* | `131072` | `--tier longctx_first --workers 4 --batch-packages 2` |
+| **Apple Silicon (`24–32 GB` RAM)** | `arvedo/Hy-Memory-30B-A3B-LibreChat-MLX-4bit` *(or GGUF `v2-b4-Q4_K_M`)* | `mlx_lm.server` *(or `llama-server` Metal)* | `32768` | `--tier standard --workers 2 --batch-packages 1` |
 | **Jetson Orin (`64 GB`, SM_87) / Thor** | `arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4` *(or GGUF via `dusty-nv/jetson-containers`)* | `vllm` (`dustynv/vllm` FP4 Marlin) or `llama-server` | `131072` (`fp8` KV) | `--tier longctx_first --workers 8 --batch-packages 2` |
 | **RTX 5090 / DGX Spark / Colab G4 (`32–96 GB` Blackwell)** | `arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4` | `vllm serve` (CUTLASS NVFP4 + FP8 KV) | native `262144` *(Linux; `220000` WSL2 5090)* | `--tier longctx_first --workers 32–96 --batch-packages 10–15` |
 | **H100 / A100 (`40 / 80 GB`)** | `arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4` | `vllm serve` (FP4 Marlin + FP8 KV) | native `262144` *(omit `--max-model-len`)* | `--tier longctx_first --workers 48–64 --batch-packages 10–15` |
 | **RTX 4090 / 3090 (`24 GB`) or Colab L4 (`22.5 GB`)** | `arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4` | `vllm serve` (FP4 Marlin + FP8 KV) | `32768` | `--tier standard --workers 24 --batch-packages 5` *(L4: `1`)* |
-| **16 GB VRAM + `>= 32 GB` RAM (`RTX 4080 SUPER`, `4080`, `5060 Ti 16 GB`, `4070 Ti SUPER`)** | `arvedo/Hy-Memory-30B-A3B-LibreChat-GGUF:Hy-Memory-30B-A3B-LibreChat-v2-b3-Q4_K_M.gguf` | **`llama-server` ONLY** (`-ot ".ffn_.*_exps.=CPU"`) — **NO vLLM NVFP4 (OOMs at 17.7 GB!)** | `32768` (`q8_0` KV, `--kv-unified`) | `--tier standard --workers 2 --batch-packages 1` |
-| **12–15 GB VRAM (`Colab T4 15 GB` / `RTX 4070 12 GB`)** | `arvedo/Hy-Memory-30B-A3B-LibreChat-GGUF:Hy-Memory-30B-A3B-LibreChat-v2-b3-Q4_K_M.gguf` | **`llama-server` ONLY** (`-ot ".ffn_.*_exps.=CPU"`) | `16384` (`q8_0` KV, `--kv-unified`) | `--tier standard --workers 1 --batch-packages 1` |
+| **16 GB VRAM + `>= 32 GB` RAM (`RTX 4080 SUPER`, `4080`, `5060 Ti 16 GB`, `4070 Ti SUPER`)** | `arvedo/Hy-Memory-30B-A3B-LibreChat-GGUF:Hy-Memory-30B-A3B-LibreChat-v2-b4-Q4_K_M.gguf` | **`llama-server` ONLY** (`-ot ".ffn_.*_exps.=CPU"`) — **NO vLLM NVFP4 (OOMs at 17.7 GB!)** | `32768` (`q8_0` KV, `--kv-unified`) | `--tier standard --workers 2 --batch-packages 1` |
+| **12–15 GB VRAM (`Colab T4 15 GB` / `RTX 4070 12 GB`)** | `arvedo/Hy-Memory-30B-A3B-LibreChat-GGUF:Hy-Memory-30B-A3B-LibreChat-v2-b4-Q4_K_M.gguf` | **`llama-server` ONLY** (`-ot ".ffn_.*_exps.=CPU"`) | `16384` (`q8_0` KV, `--kv-unified`) | `--tier standard --workers 1 --batch-packages 1` |
 
 ---
 
@@ -82,7 +82,7 @@ librememo-detect-hw     # verifies hardware and prints exact server + worker com
 1. **Start Local Server:**
    - **16 GB GPU (Windows/Linux `llama.cpp`):**
      ```bash
-     llama-server -hf arvedo/Hy-Memory-30B-A3B-LibreChat-GGUF:Hy-Memory-30B-A3B-LibreChat-v2-b3-Q4_K_M.gguf \
+     llama-server -hf arvedo/Hy-Memory-30B-A3B-LibreChat-GGUF:Hy-Memory-30B-A3B-LibreChat-v2-b4-Q4_K_M.gguf \
        --jinja -fa on -ngl 99 --kv-unified -ot ".ffn_.*_exps.=CPU" \
        -c 32768 -ctk q8_0 -ctv q8_0 -np 2 --alias hy-memory-v2-clean --port 8000
      ```

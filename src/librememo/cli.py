@@ -126,7 +126,7 @@ def recommend_profile(
             cc_maj = 0
 
     gguf_repo = "arvedo/Hy-Memory-30B-A3B-LibreChat-GGUF"
-    gguf_file = "Hy-Memory-30B-A3B-LibreChat-v2-b3-Q4_K_M.gguf"
+    gguf_file = "Hy-Memory-30B-A3B-LibreChat-v2-b4-Q4_K_M.gguf"
     nvfp4_repo = "arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4"
     mlx_repo = "arvedo/Hy-Memory-30B-A3B-LibreChat-MLX-4bit"
 

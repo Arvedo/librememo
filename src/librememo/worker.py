@@ -864,7 +864,7 @@ def _write_pkg_artifacts(
     audit = {
         "pkg_id": pkg_id,
         "tier": pkg_meta["tier"],
-        "teacher_version": str(state.get("teacher_version") or "v2-clean-b3"),
+        "teacher_version": str(state.get("teacher_version") or "v2-clean-b4"),
         "total_attempted": total_jobs,
         "total_accepted": len(accepted),
         "total_rejected_saved": len(rejected_rows),
@@ -938,7 +938,7 @@ def _run_package_batch(
     timeout: float,
     resume: bool,
     on_package_done: Optional[Any] = None,
-    teacher_version: str = "v2-clean-b3",
+    teacher_version: str = "v2-clean-b4",
 ) -> Dict[str, Tuple[Path, Path, Optional[Path], Dict[str, Any]]]:
     """Execute 1..K packages in a single unified ThreadPoolExecutor.
 
@@ -1187,7 +1187,7 @@ def main() -> int:
     ap.add_argument("--hardware", type=str, default="custom")
     ap.add_argument("--quant-format", type=str, default="unknown")
     ap.add_argument("--contributor-name", type=str, default=os.environ.get("CONTRIBUTOR_NAME", ""), help="Optional display name for CONTRIBUTORS.md credit (defaults to @hf_username)")
-    ap.add_argument("--teacher-version", type=str, default=os.environ.get("LM_TEACHER_VERSION", "v2-clean-b3"), help="Teacher version tag recorded in AUDIT_*.json")
+    ap.add_argument("--teacher-version", type=str, default=os.environ.get("LM_TEACHER_VERSION", "v2-clean-b4"), help="Teacher version tag recorded in AUDIT_*.json")
     ap.add_argument("--hf-token", type=str, default="", help="Optional Hugging Face Write token (overrides HF_TOKEN env var)")
     ap.add_argument("--resume", action="store_true", default=True)
     ap.add_argument("--no-upload", action="store_true", help="Skip creating/updating HF Pull Requests (local dry-run)")
