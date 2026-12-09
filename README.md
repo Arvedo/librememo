@@ -48,7 +48,7 @@ See [PROGRESS.md](PROGRESS.md) for current dataset and training counters.
 | **Multilingual / STEM Base Corpus** | **[`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2)** | General pretraining corpus across 7 capability groups mixed `55/45` with specialist data in early batches (`~5B` cap before `nate-base-v3`). |
 | **V2 Tokenizer (`Apache-2.0`)** | **[`arvedo/librememo-v2-tokenizer`](https://huggingface.co/arvedo/librememo-v2-tokenizer)** | Custom `65,536`-slot tokenizer (BPE + Apache-2.0 donors + JSON/tool super-tokens). |
 | **Teacher Models (`Apache-2.0`)** | [`NVFP4`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) · [`GGUF`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-GGUF) · [`MLX-4bit`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-MLX-4bit) | Fine-tuned `Hy-Memory-30B-A3B-LibreChat` (`v2-clean-b4` / `b4-dpo` LIVE) for memory/title trace generation. |
-| **Teacher Training Dataset** | [`arvedo/librememo-v2-teacher-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-teacher-training-data) | Legally audited `63,278` SFT items + `14,807` DPO pairs + eval gates & calibration (`Apache-2.0` / `MIT` / `Tencent Hunyuan`). |
+| **Teacher Training Dataset** | [`arvedo/librememo-v2-teacher-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-teacher-training-data) | Legally audited `63,278` SFT items + `14,807` DPO pairs + eval gates & calibration (`Apache-2.0` / `MIT`). |
 
 ---
 
@@ -82,7 +82,7 @@ Detailed step-by-step instructions live in [`docs/CONTRIBUTOR_GUIDES.md`](docs/C
 
 - **Synthetic training data is still evolving:** Earlier pretraining batches (`B01–B04`) include iterative `v2-clean-b2`/`b3` traces (`v2-clean-b3` improved clean pass rate `50.0% -> 70.6%` and halved bad rows `16.3% -> 8.7%`). **`v2-clean-b4` (`b4-dpo`) is now live** (`100.00%` Gate `6m` short-input titles, `93.9%` live `standard` factory acceptance) while our upcoming dedicated quality judge targets remaining multi-step delete (`DEL_PLUS_SET`) and long-context edge cases.
 - **Base corpus refinement ongoing:** Both `arvedo/librememo-v2-synth-factory` and `arvedo/nate-base-v2` are actively cleaned and rebalanced (`nate-base-v2` caps at `~5B` tokens, followed by the fully judged `nate-base-v3`).
-- **Limited compute & funding:** LibreMemo is an independent, self-funded project constrained by available GPU compute and budget.
+- **Compute constraints:** LibreMemo is an open-source R&D project developed & sponsored by **[cdemy GmbH](https://cdemy.de/)** (`arved_oberstrass@cdemy.de`) under tight GPU compute budgets — community GPU contributions directly accelerate data quality and open Apache-2.0 milestones.
 
 ## Quality Rules for Contributors
 
@@ -92,4 +92,4 @@ Detailed step-by-step instructions live in [`docs/CONTRIBUTOR_GUIDES.md`](docs/C
 
 ## License & Attribution
 
-Released under the **Apache-2.0 License** (see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)).
+Released under the **Apache-2.0 License** (see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)). Developed & sponsored by **[cdemy GmbH](https://cdemy.de/)** (`arved_oberstrass@cdemy.de`).

@@ -10,7 +10,7 @@ readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.10"
 authors = [
-    {name = "Arved Oberstrass", email = "arvedo@live.de"},
+    {name = "Arved Oberstrass (cdemy GmbH)", email = "arved_oberstrass@cdemy.de"},
 ]
 keywords = ["llm", "memory", "librechat", "synthetic-data", "vllm", "llama-cpp", "jetson", "mlx"]
 classifiers = [
