@@ -1,18 +1,18 @@
 # LibreMemo V2 Progress
 
 ## TL;DR
-- **`LibreMemo_1.8B` pretraining:** `3.48B / 10.0B` toward the public architecture preview (`30B` full SFT target).
+- **`LibreMemo_1.8B` pretraining:** `3.92B / 10.0B` toward the public architecture preview (`30B` full SFT target).
 - **Packed batches (`batch_01..batch_05`):** `5.00B` real tokens ready.
-- **Synthetic factory:** `2.93B` est. tokens across `4,903` merged packages (`1` contributor(s)).
+- **Synthetic factory:** `3.04B` est. tokens across `5,028` merged packages (`1` contributor(s)).
 
-Updated: `2026-12-09 18:11 UTC`
+Updated: `2026-12-09 22:02 UTC`
 
 | Stream | Current Volume | Progress | Link |
 | :--- | :---: | :--- | :--- |
 | **Packed Training Dataset (`batch_01..batch_05`)** | **`5.00B` real tokens** (`5 × 1B` batches) | `[##########----------] 50.0%` to `10B` preview | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
-| **`LibreMemo_1.8B` Pretraining** | **`3.48B` / `10.0B`** preview (`30B` full) | `[#######-------------] 34.8%` (`11.6%` of `30B`) | Architecture preview checkpoint at **`10B` tokens** |
-| **Synthetic Specialist Factory (`pkg >= 1000`)** | **`2.93B` est. tokens** (`4,903` pkgs, `1,924,822` rows) | `1` contributor(s) | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
-| **Filtered Specialist Split** | **`2.77B` est. tokens** (`1,827,221` rows) | Deduplicated & linted | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
+| **`LibreMemo_1.8B` Pretraining** | **`3.92B` / `10.0B`** preview (`30B` full) | `[########------------] 39.2%` (`13.1%` of `30B`) | Architecture preview checkpoint at **`10B` tokens** |
+| **Synthetic Specialist Factory (`pkg >= 1000`)** | **`3.04B` est. tokens** (`5,028` pkgs, `1,982,677` rows) | `1` contributor(s) | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
+| **Filtered Specialist Split** | **`3.01B` est. tokens** (`1,967,557` rows) | Deduplicated & linted | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
 | **General Multilingual / STEM Corpus (`V2`)** | **`3.78B` est. tokens** (`7` groups) | Stage 1a covered (`B01–B06`); `5B` cap before `nate-base-v3` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) |
 | **Teacher & Judge Status** | `v2-clean-b4` (`b4-dpo`) Teacher LIVE — finalizing Quality Judge | `v2-clean-b4` (`b4-dpo`) LIVE | [`Hy-Memory-30B-A3B-LibreChat`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) |
 
