@@ -30,7 +30,7 @@ Instead of keeping an entire `2B`-class dense model in VRAM for narrow memory an
 2. **Phase 2 — Full-Scale Community Generation:**
    Scale generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `v2-clean-b4` and apply the locked quality judge across all incoming shards to fill the remaining rolling training batches.
 3. **Phase 3 — `10B`-Token Architecture Preview:**
-   Pretraining runs in rolling `1B`-token batches (`4 × 1B` batches packed so far). When training crosses **`10 billion` tokens**, we will release a public architecture preview checkpoint of `LibreMemo_1.8B_E312.7M-630.3M`.
+   Pretraining runs in rolling `1B`-token batches (`5 × 1B` batches packed so far). When training crosses **`10 billion` tokens**, we will release a public architecture preview checkpoint of `LibreMemo_1.8B_E312.7M-630.3M`.
 4. **Phase 4 — `30B`-Token SFT Release & Post-Training:**
    Finish the `30 × 1B` pretraining schedule, run final quality evaluations, and move to RL / Chunk-Level GRPO post-training.
 
@@ -43,7 +43,7 @@ See [PROGRESS.md](PROGRESS.md) for current dataset and training counters.
 | Part | Repository | What Is Inside |
 | :--- | :--- | :--- |
 | **Worker Code, Containers & Guides** | **[`Arvedo/librememo`](https://github.com/Arvedo/librememo)** *(this repo)* | Python CLI (`librememo-contribute`, `librememo-detect-hw`), Dockerfiles, GHCR images, Jetson recipes, Apple Silicon script, Colab notebook, and agent skill. |
-| **Clean Training Dataset** | **[`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data)** | Filtered, deduplicated LibreMemo specialist Parquet shards plus rolling batch manifests (`batch_01..batch_04`). |
+| **Clean Training Dataset** | **[`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data)** | Filtered, deduplicated LibreMemo specialist Parquet shards plus rolling batch manifests (`batch_01..batch_05`). |
 | **Distributed Work Queue** | **[`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory)** | Open request packages (`requests/standard/` & `requests/longctx/`) and accepted contributor PRs (`submissions/`). |
 | **Multilingual / STEM Base Corpus** | **[`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2)** | General pretraining corpus across 7 capability groups mixed `55/45` with specialist data in early batches (`~5B` cap before `nate-base-v3`). |
 | **V2 Tokenizer (`Apache-2.0`)** | **[`arvedo/librememo-v2-tokenizer`](https://huggingface.co/arvedo/librememo-v2-tokenizer)** | Custom `65,536`-slot tokenizer (BPE + Apache-2.0 donors + JSON/tool super-tokens). |

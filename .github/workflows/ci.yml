@@ -3,6 +3,8 @@ name: CI — Lint, Unit Tests & Package Smoke
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "PROGRESS.md"
   pull_request:
 
 jobs:
