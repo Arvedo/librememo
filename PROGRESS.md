@@ -2,17 +2,17 @@
 
 Live snapshot of our dataset generation and pretraining progress for LibreMemo 1.8B. Updated automatically every 6 hours from public Hugging Face metadata.
 
-- **Pretraining (LibreMemo 1.8B):** 3.92B / 10.0B tokens toward the public architecture preview (30B full pretraining run).
+- **Pretraining (LibreMemo 1.8B):** 4.05B / 10.0B tokens toward the public architecture preview (30B full pretraining run).
 - **Packed batches (`batch_01..batch_05`):** 5.00B real tokens ready.
-- **Synthetic factory:** 3.14B est. tokens across 5,138 merged packages (1 contributor).
+- **Synthetic factory:** 3.18B est. tokens across 5,180 merged packages (1 contributor).
 
-Updated: 2026-12-10 01:06 UTC
+Updated: 2026-12-10 03:07 UTC
 
 | Stream | Current Volume | Progress | Link |
 | :--- | :---: | :--- | :--- |
 | Packed training dataset (`batch_01..batch_05`) | 5.00B real tokens (5 × 1B batches) | `[##########----------] 50.0%` to 10B preview | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
-| LibreMemo 1.8B pretraining | 3.92B / 10.0B preview (30B full) | `[########------------] 39.2%` (13.1% of 30B) | Architecture preview checkpoint at 10B tokens |
-| Synthetic specialist factory (`pkg >= 1000`) | 3.14B est. tokens (5,138 pkgs, 2,034,068 rows) | 1 contributor | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
+| LibreMemo 1.8B pretraining | 4.05B / 10.0B preview (30B full) | `[########------------] 40.5%` (13.5% of 30B) | Architecture preview checkpoint at 10B tokens |
+| Synthetic specialist factory (`pkg >= 1000`) | 3.18B est. tokens (5,180 pkgs, 2,053,486 rows) | 1 contributor | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
 | Filtered specialist split | 3.01B est. tokens (1,967,557 rows) | Deduplicated & linted | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
 | General multilingual / STEM corpus (`V2`) | 3.78B est. tokens (7 groups) | Stage 1a covered (`B01`–`B06`); 5B cap before `nate-base-v3` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) |
 | Teacher & judge status | `v2-clean-b4` (`b4-dpo`) teacher active; finalizing quality judge | `v2-clean-b4` (`b4-dpo`) active | [`Hy-Memory-30B-A3B-LibreChat`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) |
