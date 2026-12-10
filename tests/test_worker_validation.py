@@ -138,3 +138,88 @@ def test_worker_title_prompt_echo_guards():
     assert err is None and row is not None
     assert json.loads(row["answer_body"])["title"] == "test123"
 
+
+def test_worker_longctx_band_filtering_and_tight_eviction(monkeypatch):
+    class _StubApi:
+        def get_repo_discussions(self, **_kwargs):
+            return []
+        def list_repo_tree(self, **_kwargs):
+            return []
+
+    manifest = {
+        "packages": [
+            {"pkg_id": "pkg_L5001", "tier": "longctx", "est_input_tokens": 2800000, "num_jobs": 100, "max_input_tokens": 30000},
+            {"pkg_id": "pkg_L10001", "tier": "longctx", "est_input_tokens": 7500000, "num_jobs": 250, "max_input_tokens": 32000},
+            {"pkg_id": "pkg_L25001", "tier": "longctx", "est_input_tokens": 9000000, "num_jobs": 100, "max_input_tokens": 95000},
+        ]
+    }
+    monkeypatch.setattr(worker, "_active_claimed_pkgs", lambda _a, _r: (set(), set()))
+
+    # Default: allows clean L10001 (>26k, <=36k), excludes legacy L5001 >26k and ultra L25001
+    chosen, _ = worker._pick_and_claim_packages(
+        _StubApi(), "arvedo/librememo-v2-synth-factory", manifest, "longctx", None, {}, dry_run=True
+    )
+    assert chosen and chosen[0]["pkg_id"] == "pkg_L10001"
+
+    # When only L25001 remains, default longctx_first must not feed L25001 without --allow-ultra-longctx
+    manifest_ultra_only = {
+        "packages": [
+            {"pkg_id": "pkg_S20001", "tier": "standard", "est_input_tokens": 1000000, "num_jobs": 500, "max_input_tokens": 4000},
+            {"pkg_id": "pkg_L25001", "tier": "longctx", "est_input_tokens": 9000000, "num_jobs": 100, "max_input_tokens": 95000},
+        ]
+    }
+    chosen2, _ = worker._pick_and_claim_packages(
+        _StubApi(), "arvedo/librememo-v2-synth-factory", manifest_ultra_only, "longctx_first", None, {}, dry_run=True
+    )
+    assert chosen2 and chosen2[0]["pkg_id"] == "pkg_S20001"
+
+    # Explicit --allow-ultra-longctx unlocks pkg_L25001
+    chosen3, _ = worker._pick_and_claim_packages(
+        _StubApi(), "arvedo/librememo-v2-synth-factory", manifest_ultra_only, "longctx_first", None, {}, allow_ultra_longctx=True, dry_run=True
+    )
+    assert chosen3 and chosen3[0]["pkg_id"] == "pkg_L25001"
+
+    # Tight TOKEN_LIMIT_EVICT enforces DEL+SET when remaining <= 10 tokens
+    evict_job = {
+        "job_id": "w8f_ev_1",
+        "request_sha256": "0" * 64,
+        "pkg_id": "pkg_S20041",
+        "tier": "standard",
+        "task": "librechat_memory",
+        "origin_group": "wave8_fastfix_work_industry",
+        "sim_kind": "w8_ff_evict_hard",
+        "language": "en",
+        "schema_mode": "default_6",
+        "reasoning_effort": "medium",
+        "memorization_effort": "high",
+        "expected_op_kind": "TOKEN_LIMIT_EVICT",
+        "expect_zero_op": False,
+        "valid_keys_json": json.dumps(["preferences", "work_info", "personal_info", "skills", "interests", "context"]),
+        "existing_map_json": json.dumps({"preferences": "Existing preference string in bank."}),
+        "messages_json": json.dumps([
+            {"role": "system", "content": "# Memory Status:\nCurrent memory usage: 196 tokens\nToken limit: 200 tokens\nRemaining capacity: 4 tokens"},
+            {"role": "user", "content": "Human: Hello\nAI: Hi"},
+        ]),
+        "source": "unit_test",
+    }
+    bad_row, bad_err = worker.validate_response_row(
+        evict_job,
+        {
+            "reasoning_content": "Saving new work fact.",
+            "tool_calls": [{"function": {"name": "set_memory", "arguments": json.dumps({"key": "work_info", "value": "New work fact that should evict an old entry."})}}],
+        },
+    )
+    assert bad_row is None and bad_err == "missed_expected_del_plus_set_evict"
+    ok_row, ok_err = worker.validate_response_row(
+        evict_job,
+        {
+            "reasoning_content": "Remaining capacity is 4 tokens, so deleting preferences and saving work_info.",
+            "tool_calls": [
+                {"function": {"name": "delete_memory", "arguments": json.dumps({"key": "preferences"})}},
+                {"function": {"name": "set_memory", "arguments": json.dumps({"key": "work_info", "value": "New work fact replacing evicted old preference entry cleanly."})}},
+            ],
+        },
+    )
+    assert ok_row is not None and ok_err is None
+
+

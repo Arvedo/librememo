@@ -95,8 +95,8 @@ _THINK_RE = re.compile(r"<think>(.*?)</think>", re.DOTALL)
 _TOOL_CALL_RE = re.compile(r"<tool_call>(.*?)</tool_call>", re.DOTALL)
 _TOOL_CALLS_WRAP_RE = re.compile(r"</?tool_calls>\s*", re.DOTALL)
 _HY_ARG_RE = re.compile(r"<arg_key>(.*?)</arg_key>\s*<arg_value>(.*?)</arg_value>", re.DOTALL)
-_CLAIM_RE = re.compile(r"\[(?:CLAIM|READY)\]\s+(pkg_[SL]\d{4})\b")
-_ANY_PKG_RE = re.compile(r"\b(pkg_[SL]\d{4})\b")
+_CLAIM_RE = re.compile(r"\[(?:CLAIM|READY)\]\s+(pkg_[SL]\d{4,5})\b")
+_ANY_PKG_RE = re.compile(r"\b(pkg_[SL]\d{4,5})\b")
 
 _TLS = threading.local()
 
@@ -284,8 +284,10 @@ def validate_response_row(job: Dict[str, Any], msg: Dict[str, Any]) -> Tuple[Opt
                 if len(val) < 12:
                     return None, "short_set_value"
                 if key.lower() in ex_map:
-                    sim_r = difflib.SequenceMatcher(None, ex_map[key.lower()].lower(), val.lower()).ratio()
-                    if sim_r >= 0.92:
+                    old_val = ex_map[key.lower()]
+                    sim_r = difflib.SequenceMatcher(None, old_val.lower(), val.lower()).ratio()
+                    echo_thresh = 0.97 if len(old_val) >= 160 else 0.92
+                    if val.lower() == old_val.lower() or sim_r >= echo_thresh:
                         return None, "verbatim_echo_overwrite"
                 tcalls.append({"name": "set_memory", "arguments": {"key": key, "value": val}})
 
@@ -307,8 +309,17 @@ def validate_response_row(job: Dict[str, Any], msg: Dict[str, Any]) -> Tuple[Opt
             has_set and any(tc["arguments"]["key"].lower() in ex_map for tc in tcalls if tc["name"] == "set_memory")
         ):
             return None, "missed_expected_partial_delete_set"
-        elif exp_kind == "TOKEN_LIMIT_EVICT" and not tcalls:
-            return None, "missed_expected_token_limit_op"
+        elif exp_kind == "TOKEN_LIMIT_EVICT":
+            _strict_evict = "_evict_hard" in str(job.get("sim_kind") or "").lower()
+            if not _strict_evict:
+                _m_rem = re.search(r"Remaining capacity:\s*(\d+)\s*tokens", str(job.get("messages_json") or ""))
+                if _m_rem and int(_m_rem.group(1)) <= 10:
+                    _strict_evict = True
+            if _strict_evict:
+                if not (has_del and has_set):
+                    return None, "missed_expected_del_plus_set_evict"
+            elif not tcalls:
+                return None, "missed_expected_token_limit_op"
         elif exp_kind == "SET" and not has_set:
             return None, "missed_expected_set"
 
@@ -387,8 +398,8 @@ def _extract_pr_claimed_pkgs(api: HfApi, repo_id: str, pr_num: int, title: str, 
     except Exception:
         pass
 
-    # 3. Final fallback: expand pkg_SXXXX..pkg_SYYYY range in title if present
-    rm = re.search(r"(pkg_([SL]))(\d{4})\.\.(pkg_([SL]))(\d{4})", title or "")
+    # 3. Final fallback: expand pkg_SXXXX..pkg_SYYYY range in title if present (4 or 5 digits)
+    rm = re.search(r"(pkg_([SL]))(\d{4,5})\.\.(pkg_([SL]))(\d{4,5})", title or "")
     if rm and rm.group(2) == rm.group(5):
         prefix = rm.group(1)
         lo, hi = int(rm.group(3)), int(rm.group(6))
@@ -519,6 +530,7 @@ def _pick_and_claim_packages(
     target_std_share: float = 0.60,
     schedule_mode: str = "balanced_waves",
     avoid_longctx_loops: bool = True,
+    allow_ultra_longctx: bool = False,
     batch_idx: int = 1,
     focus_bands: str = "",
     focus_share: float = 0.0,
@@ -550,6 +562,16 @@ def _pick_and_claim_packages(
             long_avail = [p for p in avail if p["tier"] == "longctx"]
 
             fstate = _resolve_worker_focus_state(focus_bands, focus_share, focus_until_utc, focus_tier)
+            ultra_bands = {str(b).upper() for b in (fstate.get("bands") or [])}
+            ultra_allowed = bool(allow_ultra_longctx) or (not avoid_longctx_loops) or any(b.startswith("L25") for b in ultra_bands)
+            if not ultra_allowed:
+                def _is_ultra_lc(p: Dict[str, Any]) -> bool:
+                    b = _pkg_num(p["pkg_id"]) // 1000
+                    avg_t = int(p.get("est_input_tokens") or 0) // max(1, int(p.get("num_jobs") or 1))
+                    max_t = int(p.get("max_input_tokens") or 0)
+                    return (25 <= b <= 29) or max_t > 36000 or avg_t > 36000
+                long_avail = [p for p in long_avail if not _is_ultra_lc(p)]
+                avail = [p for p in avail if p["tier"] != "longctx" or not _is_ultra_lc(p)]
             if fstate["expired"] and (focus_bands or focus_tier):
                 print(
                     f"[FOCUS-MODE EXPIRED -> NORMAL] Window ended ({fstate['until_utc']}); "
@@ -597,7 +619,7 @@ def _pick_and_claim_packages(
             if pool[0]["tier"] == "longctx" and avoid_longctx_loops and max_pkg_avg_tokens == 0:
                 safe_long = [
                     p for p in pool
-                    if (_pkg_num(p["pkg_id"]) // 1000) < 5
+                    if not (5 <= (_pkg_num(p["pkg_id"]) // 1000) <= 6)
                     or (int(p.get("est_input_tokens") or 0) // max(1, int(p.get("num_jobs") or 1))) <= 26000
                 ]
                 if safe_long:
@@ -846,6 +868,8 @@ def _write_pkg_artifacts(
 
     tot_tok = sum(int(r["est_tokens"]) for r in accepted)
     zero_rows = [r for r in accepted if r["expected_op_kind"] == "ZERO_OP"]
+    exec_zero_rows = [r for r in accepted if r.get("task") == "librechat_memory" and str(r.get("tool_calls") or "[]") == "[]" and str(r.get("answer_body") or "") == ""]
+    blind_nat_zero_rows = [r for r in exec_zero_rows if r.get("expected_op_kind") == "NATURAL"]
     del_rows = [r for r in accepted if r["expected_op_kind"] in ("DELETE", "DEL_PLUS_SET")]
     att_ops = state.get("attempted_ops") or Counter()
     att_effs = state.get("attempted_efforts") or Counter()
@@ -871,6 +895,8 @@ def _write_pkg_artifacts(
         "accept_rate_pct": round(100.0 * len(accepted) / max(1, total_jobs), 2),
         "est_tokens_total": tot_tok,
         "zero_op_purity": f"{len(zero_rows)}/{len(zero_rows)}",
+        "executed_zero_op_rows": len(exec_zero_rows),
+        "blind_natural_zero_op_rows": len(blind_nat_zero_rows),
         "delete_ops": len(del_rows),
         "op_counts": dict(acc_ops),
         "per_op_accept_pct": per_op_accept_pct,
@@ -1173,6 +1199,7 @@ def main() -> int:
     ap.add_argument("--focus-until-utc", type=str, default=os.environ.get("LM_FOCUS_UNTIL_UTC", ""), help="ISO-8601 UTC expiry after which focus mode automatically reverts to normal (e.g. 2026-12-09T17:00:00Z)")
     ap.add_argument("--focus-tier", type=str, default=os.environ.get("LM_FOCUS_TIER", ""), help="Optional temporary --tier override while focus window is active (reverts to --tier after expiry)")
     ap.add_argument("--avoid-longctx-loops", action=argparse.BooleanOptionalAction, default=(os.environ.get("LM_AVOID_LONGCTX_LOOPS", "1") != "0"), help="Deprioritize >26k L_5xxx/L_6xxx packages prone to v2-clean-b2 thinking timeouts")
+    ap.add_argument("--allow-ultra-longctx", action=argparse.BooleanOptionalAction, default=(os.environ.get("LM_ALLOW_ULTRA_LONGCTX", "0") == "1"), help="Allow claiming 64k-110k ultra-LongCtx packages (L25xxx..L29xxx); requires >=131k ctx")
     ap.add_argument("--dry-run-pick", action="store_true", help="Inspect manifest + HF PRs and print selected package slice without calling inference server or opening a PR")
     ap.add_argument("--pkg", type=str, default=None, help="Explicit package ID (e.g. pkg_S0001)")
     ap.add_argument("--workers", type=int, default=8)
@@ -1320,6 +1347,7 @@ def main() -> int:
                 target_std_share=args.target_std_share,
                 schedule_mode=args.schedule_mode,
                 avoid_longctx_loops=args.avoid_longctx_loops,
+                allow_ultra_longctx=args.allow_ultra_longctx,
                 batch_idx=batch_idx,
                 focus_bands=args.focus_bands,
                 focus_share=args.focus_share,

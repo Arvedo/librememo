@@ -118,3 +118,11 @@ HF_TOKEN=hf_... CONTRIBUTOR_NAME="Your Name" BACKEND=llamacpp bash scripts/mac_m
 ## 6. Google Colab (1-Click Notebook)
 
 Open [`LibreMemo_V2_Colab_Worker.ipynb`](https://colab.research.google.com/drive/1UnmHDdJRdnqjrP828QTZ43qGpd-hEYM4), add your `HF_TOKEN` in Colab Secrets, and run all cells. It automatically selects vLLM NVFP4 on G4, H100, and A100, and `llama.cpp` GGUF on L4 and T4.
+
+---
+
+## Blind-Request Bias & `enrichment_needed/` Pipeline
+
+- Blind/`NATURAL` real-chat packages intentionally stay in the queue for authentic conversational grounding, even though they execute empirically at **`78.5% ZERO_OP` + `19.9% SET_NEW` = `98.4%`** (`1.6%` Update, `0.04%` Delete).
+- Post-merge, the factory pipeline deterministically routes 50% of newly merged active-memory blind `ZERO_OP` transcripts into `enrichment_needed/` to synthesize missing Update / Delete / Partial-Delete / Evict requests.
+- **Zero worker changes required & 100% contributor credit:** Your `submissions/` Parquets remain immutable and every accepted row counts 100% toward `CONTRIBUTORS.md`. Ultra-LongCtx (`64k–110k`, `pkg_L25xxx`) is automatically skipped unless `--allow-ultra-longctx` or `--focus-bands L25` is passed on >=131k nodes.

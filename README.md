@@ -13,10 +13,10 @@ To train that student model, we fine-tuned a 30B teacher (`Hy-Memory-30B-A3B-Lib
 
 ## Why a small model?
 
-Running a 2B dense model in VRAM just for background memory checks and chat titles wastes compute. Instead, LibreMemo V2 trains **`LibreMemo_1.8B_E312.7M-636.1M`** (`DDPLQwen4ExpForCausalLM`), a Looped Per-Layer Embeddings (Looped PLE) model built on `Qwen4Exp` blocks:
+Running a 2B dense model in VRAM just for background memory checks and chat titles wastes compute. Instead, LibreMemo V2 trains **`LibreMemo_1.8B_E312.7M-642.0M`** (`DDPLQwen4ExpForCausalLM`), a Looped Per-Layer Embeddings (Looped PLE) model built on `Qwen4Exp` blocks:
 
-- **Offloaded Per-Layer Embeddings (PLE):** Out of 1.81B total parameters (1,812.3M), 10 separate PLE lookup tables (~1.47B parameters) stay in system RAM or NVMe and are indexed by token ID. Only ~338.0M unique active weights (including a 5.87M rank-32 Loop-3 LoRA adapter) need to sit in VRAM.
-- **Adaptive 1–3× looping core:** A shared 12-layer transformer core runs 1, 2, or 3 passes per token (20, 32, or 44 effective layers), guided by a 2-layer Loop Decision Drafter and a 5.87M Loop-3 LoRA adapter on attention and shared MLP projections. That gives 312.7M–636.1M effective active compute per token: light work on no-op turns (`ZERO_OP`), and deeper passes when resolving multi-key updates (`DEL_PLUS_SET` or `PARTIAL_DELETE_SET`).
+- **Offloaded Per-Layer Embeddings (PLE):** Out of 1.82B total parameters (1,818.2M), 10 separate PLE lookup tables (~1.47B parameters) stay in system RAM or NVMe and are indexed by token ID. Only ~343.9M unique active weights (including an 11.75M rank-64 Loop-3 LoRA adapter) need to sit in VRAM.
+- **Adaptive 1–3× looping core:** A shared 12-layer transformer core runs 1, 2, or 3 passes per token (20, 32, or 44 effective layers), guided by a 2-layer Loop Decision Drafter and an 11.75M Loop-3 LoRA adapter on attention and shared MLP projections. That gives 312.7M–642.0M effective active compute per token: light work on no-op turns (`ZERO_OP`), and deeper passes when resolving multi-key updates (`DEL_PLUS_SET` or `PARTIAL_DELETE_SET`).
 - **Custom 65,536-slot tokenizer:** Published at [`arvedo/librememo-v2-tokenizer`](https://huggingface.co/arvedo/librememo-v2-tokenizer) (Apache-2.0), it combines custom BPE, 6,528 multilingual Apache-2.0 donor tokens, and 2,200 JSON/tool super-tokens. That cuts explicit memory turn length by about 83%.
 
 ---
@@ -80,6 +80,7 @@ Full setup instructions are in [`docs/CONTRIBUTOR_GUIDES.md`](docs/CONTRIBUTOR_G
 ## Known limitations
 
 - **Synthetic training data is still improving:** Earlier batches (`B01`–`B04`) include older `v2-clean-b2` and `b3` traces (`v2-clean-b3` raised clean pass rate from 50.0% to 70.6% and halved bad rows from 16.3% to 8.7%). Now `v2-clean-b4` (`b4-dpo`) is active (100.00% on Gate 6m short-input titles, 93.9% live `standard` factory acceptance), and our upcoming quality judge targets remaining multi-step delete (`DEL_PLUS_SET`) and long-context edge cases.
+- **Blind-request `ZERO_OP` bias & `enrichment_needed/` pipeline:** Blind/`NATURAL` real-chat requests execute empirically as **`78.5% ZERO_OP` + `19.9% SET_NEW` = `98.4%`** (`1.6%` Update, `0.04%` Delete). Blind requests stay in the work queue for authentic chat grounding, while 50% of newly merged active blind `ZERO_OP` rows are deterministically routed post-merge into `enrichment_needed/` on the factory repo to generate targeted Update / Delete / Partial-Delete / Evict requests. Contributor PRs retain **100% acceptance and full `CONTRIBUTORS.md` credit**.
 - **Base corpus work is ongoing:** Both `arvedo/librememo-v2-synth-factory` and `arvedo/nate-base-v2` are still being cleaned and rebalanced. `nate-base-v2` caps at ~5B tokens before we move to `nate-base-v3`.
 - **Tight compute budget:** We develop LibreMemo under limited GPU capacity, so community contributions make a real difference in getting batches finished and verified.
 

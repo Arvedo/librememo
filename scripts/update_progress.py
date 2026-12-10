@@ -97,7 +97,7 @@ def main() -> int:
         "## Roadmap",
         "1. **Phase 1 — Teacher v2-clean-b4 (b4-dpo) active & quality judge finalization (current):** `v2-clean-b4` (`b4-dpo`) is available across NVFP4, GGUF, and MLX-4bit (84.11% Gate 6a–6f, 100.00% Gate 6m, 93.9% live factory acceptance) while we finalize the dedicated quality judge.",
         "2. **Phase 2 — Full-scale community generation:** Scale synthetic generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `v2-clean-b4` and apply the locked quality judge across all shards.",
-        "3. **Phase 3 — 10B-token architecture preview:** Publish a public preview checkpoint of `LibreMemo_1.8B_E312.7M-636.1M` (`DDPLQwen4ExpForCausalLM`) once pretraining passes 10 billion tokens.",
+        "3. **Phase 3 — 10B-token architecture preview:** Publish a public preview checkpoint of `LibreMemo_1.8B_E312.7M-642.0M` (`DDPLQwen4ExpForCausalLM`) once pretraining passes 10 billion tokens.",
         "4. **Phase 4 — 30B-token pretraining & post-training:** Finish the full 30B-token pretraining run, then post-training (Chunk-Level GRPO).",
         "",
     ])
