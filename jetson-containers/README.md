@@ -1,8 +1,6 @@
 # NVIDIA Jetson Support (`dusty-nv/jetson-containers`)
 
-## TL;DR
-
-Run LibreMemo V2 contributor nodes on **Jetson Orin (`64 GB`, `SM_87`)** or **Jetson Thor** using prebuilt `dustynv/vllm` or `dustynv/llama_cpp` base images without compiling JetPack/CUDA/vLLM from scratch.
+If you want to run a LibreMemo V2 contributor node on Jetson Orin (64 GB, SM_87) or Jetson Thor, you do not need to compile JetPack, CUDA, or vLLM from scratch. These setups build on prebuilt `dustynv/vllm` or `dustynv/llama_cpp` base images.
 
 ---
 
@@ -24,7 +22,7 @@ docker run -d --restart unless-stopped --runtime nvidia \
 
 ## Option 2 — Build via `dusty-nv/jetson-containers` Package Spec
 
-Use `jetson-containers/packages/librememo/` directly inside a `jetson-containers` checkout:
+You can also use `jetson-containers/packages/librememo/` directly inside a `jetson-containers` checkout:
 ```bash
 git clone https://github.com/dusty-nv/jetson-containers
 cd jetson-containers
@@ -37,4 +35,4 @@ jetson-containers build --package-dirs /path/to/librememo/jetson-containers/pack
 
 ## Workflow Validation
 
-This repo includes `.github/workflows/jetson-containers.yml` (following [`dusty-nv/jetson-containers/.github/workflows/scripts/README.md`](https://github.com/dusty-nv/jetson-containers/blob/master/.github/workflows/scripts/README.md)) to validate the package spec on PRs and build ARM64 containers via `workflow_dispatch`.
+This repo includes `.github/workflows/jetson-containers.yml` (following [`dusty-nv/jetson-containers/.github/workflows/scripts/README.md`](https://github.com/dusty-nv/jetson-containers/blob/master/.github/workflows/scripts/README.md)) to validate the package spec on pull requests and build ARM64 containers manually via `workflow_dispatch`.
