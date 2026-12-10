@@ -3,6 +3,7 @@
 [![CI](https://github.com/Arvedo/librememo/actions/workflows/ci.yml/badge.svg)](https://github.com/Arvedo/librememo/actions/workflows/ci.yml)
 [![Docker GHCR](https://github.com/Arvedo/librememo/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/Arvedo/librememo/actions/workflows/docker-publish.yml)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1UnmHDdJRdnqjrP828QTZ43qGpd-hEYM4)
+[![Hugging Face Collection](https://img.shields.io/badge/Hugging_Face-Collection-FFD21E.svg)](https://huggingface.co/collections/arvedo/librememo-v2-6b1ae0b1df48d740040c7c83)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 LibreMemo V2 is an open-source research project building a small, fast specialist model for **LibreChat memory updates (`set_memory` and `delete_memory`) and 28-language conversation titles**. It is not a general chat assistant. Instead, it is built for self-hosters and teams who want cheap, reliable background memory and titling without tying up a large chat model on every turn.
