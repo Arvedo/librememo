@@ -13,10 +13,10 @@ To train that student model, we fine-tuned a 30B teacher (`Hy-Memory-30B-A3B-Lib
 
 ## Why a small model?
 
-Running a 2B dense model in VRAM just for background memory checks and chat titles wastes compute. Instead, LibreMemo V2 trains **`LibreMemo_1.8B_E312.7M-630.3M`** (`DDPLQwen4ExpForCausalLM`), a Looped Per-Layer Embeddings (Looped PLE) model built on `Qwen4Exp` blocks:
+Running a 2B dense model in VRAM just for background memory checks and chat titles wastes compute. Instead, LibreMemo V2 trains **`LibreMemo_1.8B_E312.7M-636.1M`** (`DDPLQwen4ExpForCausalLM`), a Looped Per-Layer Embeddings (Looped PLE) model built on `Qwen4Exp` blocks:
 
-- **Offloaded Per-Layer Embeddings (PLE):** Out of 1.81B total parameters (1,806.5M), 10 separate PLE lookup tables (~1.47B parameters) stay in system RAM or NVMe and are indexed by token ID. Only ~332.1M unique active weights need to sit in VRAM.
-- **Adaptive 1–3× looping core:** A shared 12-layer transformer core runs 1, 2, or 3 passes per token (20, 32, or 44 effective layers), guided by a 2-layer Loop Decision Drafter. That gives 312.7M–630.3M effective active compute per token: light work on no-op turns (`ZERO_OP`), and deeper passes when resolving multi-key updates (`DEL_PLUS_SET` or `PARTIAL_DELETE_SET`).
+- **Offloaded Per-Layer Embeddings (PLE):** Out of 1.81B total parameters (1,812.3M), 10 separate PLE lookup tables (~1.47B parameters) stay in system RAM or NVMe and are indexed by token ID. Only ~338.0M unique active weights (including a 5.87M rank-32 Loop-3 LoRA adapter) need to sit in VRAM.
+- **Adaptive 1–3× looping core:** A shared 12-layer transformer core runs 1, 2, or 3 passes per token (20, 32, or 44 effective layers), guided by a 2-layer Loop Decision Drafter and a 5.87M Loop-3 LoRA adapter on attention and shared MLP projections. That gives 312.7M–636.1M effective active compute per token: light work on no-op turns (`ZERO_OP`), and deeper passes when resolving multi-key updates (`DEL_PLUS_SET` or `PARTIAL_DELETE_SET`).
 - **Custom 65,536-slot tokenizer:** Published at [`arvedo/librememo-v2-tokenizer`](https://huggingface.co/arvedo/librememo-v2-tokenizer) (Apache-2.0), it combines custom BPE, 6,528 multilingual Apache-2.0 donor tokens, and 2,200 JSON/tool super-tokens. That cuts explicit memory turn length by about 83%.
 
 ---
