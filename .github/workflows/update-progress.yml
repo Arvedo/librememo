@@ -31,7 +31,16 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add PROGRESS.md
             git commit -m "chore(progress): refresh PROGRESS.md dataset counters"
-            git push
+            if ! git push; then
+              git fetch origin main
+              git reset --hard origin/main
+              python scripts/update_progress.py
+              if ! git diff --quiet PROGRESS.md; then
+                git add PROGRESS.md
+                git commit -m "chore(progress): refresh PROGRESS.md dataset counters"
+                git push
+              fi
+            fi
           else
             echo "No progress changes detected."
           fi
