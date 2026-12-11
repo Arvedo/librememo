@@ -3,15 +3,15 @@
 Live snapshot of our dataset generation and pretraining progress for LibreMemo 1.8B. Updated automatically every 6 hours from public Hugging Face metadata.
 
 - **Pretraining (LibreMemo 1.8B):** 5.24B / 10.0B tokens toward the public architecture preview (30B full pretraining run).
-- **Packed batches (`batch_01..batch_06`):** 6.00B real tokens ready.
+- **Packed batches (`batch_01..batch_07`):** 7.00B real tokens ready.
 - **Synthetic factory:** 4.54B est. tokens across 6,267 merged packages (3 contributors).
 - **Wave-8B enrichment (`enrichment_needed/units/`):** 0 / 120 units merged (0 / 30,000 rows, 0 contributors).
 
-Updated: 2026-12-11 18:12 UTC
+Updated: 2026-12-11 18:14 UTC
 
 | Stream | Current Volume | Progress | Link |
 | :--- | :---: | :--- | :--- |
-| Packed training dataset (`batch_01..batch_06`) | 6.00B real tokens (6 × 1B batches) | `[############--------] 60.0%` to 10B preview | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
+| Packed training dataset (`batch_01..batch_07`) | 7.00B real tokens (7 × 1B batches) | `[##############------] 70.0%` to 10B preview | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
 | LibreMemo 1.8B pretraining | 5.24B / 10.0B preview (30B full) | `[##########----------] 52.4%` (17.5% of 30B) | Architecture preview checkpoint at 10B tokens |
 | Synthetic specialist factory (`pkg >= 1000`) | 4.54B est. tokens (6,267 pkgs, 2,487,423 rows) | 3 contributors | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
 | Wave-8B blind-chat enrichment | 0 / 120 units (0 / 30,000 rows) | `[--------------------] 0.0%` (0 contributors) | [`enrichment_needed/`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory/tree/main/enrichment_needed) |
