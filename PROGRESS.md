@@ -4,15 +4,15 @@ Live snapshot of our dataset generation and pretraining progress for LibreMemo 1
 
 - **Pretraining (LibreMemo 1.8B):** 5.24B / 10.0B tokens toward the public architecture preview (30B full pretraining run).
 - **Packed batches (`batch_01..batch_06`):** 6.00B real tokens ready.
-- **Synthetic factory:** 4.21B est. tokens across 6,110 merged packages (1 contributor).
+- **Synthetic factory:** 4.31B est. tokens across 6,152 merged packages (1 contributor).
 
-Updated: 2026-12-11 09:27 UTC
+Updated: 2026-12-11 12:14 UTC
 
 | Stream | Current Volume | Progress | Link |
 | :--- | :---: | :--- | :--- |
 | Packed training dataset (`batch_01..batch_06`) | 6.00B real tokens (6 × 1B batches) | `[############--------] 60.0%` to 10B preview | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
 | LibreMemo 1.8B pretraining | 5.24B / 10.0B preview (30B full) | `[##########----------] 52.4%` (17.5% of 30B) | Architecture preview checkpoint at 10B tokens |
-| Synthetic specialist factory (`pkg >= 1000`) | 4.21B est. tokens (6,110 pkgs, 2,433,872 rows) | 1 contributor | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
+| Synthetic specialist factory (`pkg >= 1000`) | 4.31B est. tokens (6,152 pkgs, 2,447,062 rows) | 1 contributor | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
 | Filtered specialist split | 4.18B est. tokens (2,420,589 rows) | Deduplicated & linted | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
 | General multilingual / STEM corpus (`V2`) | 3.78B est. tokens (7 groups) | Stage 1a covered (`B01`–`B06`); 5B cap before `nate-base-v3` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) |
 | Teacher & judge status | `v2-clean-b4` (`b4-dpo`) teacher active; finalizing quality judge | `v2-clean-b4` (`b4-dpo`) active | [`Hy-Memory-30B-A3B-LibreChat`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) |
