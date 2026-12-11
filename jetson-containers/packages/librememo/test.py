@@ -11,5 +11,7 @@ import requests  # noqa: F401
 import librememo  # noqa: F401
 
 subprocess.run(["librememo-contribute", "--help"], check=True, stdout=subprocess.DEVNULL)
-subprocess.run(["librememo-detect-hw", "--mock-gpu", "Jetson Orin 64GB,65536,8.7,64"], check=True)
+subprocess.run(["librememo-contribute", "enrich", "--help"], check=True, stdout=subprocess.DEVNULL)
+subprocess.run(["librememo-enrich", "--help"], check=True, stdout=subprocess.DEVNULL)
+subprocess.run(["librememo-detect-hw", "--mode", "both", "--mock-gpu", "Jetson Orin 64GB,65536,8.7,64"], check=True)
 print(f"LibreMemo {librememo.__version__} Jetson container OK!", file=sys.stdout)

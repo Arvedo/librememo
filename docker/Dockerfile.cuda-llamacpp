@@ -3,6 +3,7 @@ FROM ghcr.io/ggml-org/llama.cpp:server-cuda
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     HF_HOME=/cache/huggingface \
+    MODE=teacher \
     BACKEND=llamacpp \
     PROFILE=16gb \
     MAX_PACKAGES=999 \
@@ -16,7 +17,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /librememo
 COPY pyproject.toml requirements.txt README.md LICENSE NOTICE /librememo/
 COPY src /librememo/src
-COPY librememo_worker.py /librememo/librememo_worker.py
+COPY librememo_worker.py librememo_enricher.py /librememo/
 COPY docker/entrypoint.sh /librememo/entrypoint.sh
 
 RUN pip3 install --break-system-packages --no-cache-dir -r /librememo/requirements.txt \

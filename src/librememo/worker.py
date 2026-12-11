@@ -25,6 +25,7 @@ import json
 import os
 import random
 import re
+import sys
 import threading
 import time
 from collections import Counter
@@ -563,13 +564,13 @@ def _pick_and_claim_packages(
 
             fstate = _resolve_worker_focus_state(focus_bands, focus_share, focus_until_utc, focus_tier)
             ultra_bands = {str(b).upper() for b in (fstate.get("bands") or [])}
-            ultra_allowed = bool(allow_ultra_longctx) or (not avoid_longctx_loops) or any(b.startswith("L25") for b in ultra_bands)
+            ultra_allowed = bool(allow_ultra_longctx) or (not avoid_longctx_loops) or any(b.startswith(("L25", "L35")) for b in ultra_bands)
             if not ultra_allowed:
                 def _is_ultra_lc(p: Dict[str, Any]) -> bool:
                     b = _pkg_num(p["pkg_id"]) // 1000
                     avg_t = int(p.get("est_input_tokens") or 0) // max(1, int(p.get("num_jobs") or 1))
                     max_t = int(p.get("max_input_tokens") or 0)
-                    return (25 <= b <= 29) or max_t > 36000 or avg_t > 36000
+                    return (25 <= b <= 29) or (35 <= b <= 39) or max_t > 36000 or avg_t > 36000
                 long_avail = [p for p in long_avail if not _is_ultra_lc(p)]
                 avail = [p for p in avail if p["tier"] != "longctx" or not _is_ultra_lc(p)]
             if fstate["expired"] and (focus_bands or focus_tier):
@@ -1185,7 +1186,15 @@ def _run_package(
     return res_map[pkg_meta["pkg_id"]]
 
 
-def main() -> int:
+def main(argv: Optional[List[str]] = None) -> int:
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    if raw_argv and raw_argv[0] == "enrich":
+        try:
+            from librememo.enricher import main as enricher_main
+        except ImportError:
+            from librememo_enricher import main as enricher_main  # type: ignore[no-redef]
+        return enricher_main(raw_argv[1:])
+
     ap = argparse.ArgumentParser(description="LibreMemo V2 Distributed Contributor Worker")
     ap.add_argument("--repo", type=str, default=DEFAULT_REPO)
     ap.add_argument("--api-url", type=str, default="http://127.0.0.1:8000/v1/chat/completions")
@@ -1199,7 +1208,7 @@ def main() -> int:
     ap.add_argument("--focus-until-utc", type=str, default=os.environ.get("LM_FOCUS_UNTIL_UTC", ""), help="ISO-8601 UTC expiry after which focus mode automatically reverts to normal (e.g. 2026-12-09T17:00:00Z)")
     ap.add_argument("--focus-tier", type=str, default=os.environ.get("LM_FOCUS_TIER", ""), help="Optional temporary --tier override while focus window is active (reverts to --tier after expiry)")
     ap.add_argument("--avoid-longctx-loops", action=argparse.BooleanOptionalAction, default=(os.environ.get("LM_AVOID_LONGCTX_LOOPS", "1") != "0"), help="Deprioritize >26k L_5xxx/L_6xxx packages prone to v2-clean-b2 thinking timeouts")
-    ap.add_argument("--allow-ultra-longctx", action=argparse.BooleanOptionalAction, default=(os.environ.get("LM_ALLOW_ULTRA_LONGCTX", "0") == "1"), help="Allow claiming 64k-110k ultra-LongCtx packages (L25xxx..L29xxx); requires >=131k ctx")
+    ap.add_argument("--allow-ultra-longctx", action=argparse.BooleanOptionalAction, default=(os.environ.get("LM_ALLOW_ULTRA_LONGCTX", "0") == "1"), help="Allow claiming 64k-115k ultra-LongCtx packages (L25xxx..L29xxx, L35xxx..L39xxx); requires >=131k ctx")
     ap.add_argument("--dry-run-pick", action="store_true", help="Inspect manifest + HF PRs and print selected package slice without calling inference server or opening a PR")
     ap.add_argument("--pkg", type=str, default=None, help="Explicit package ID (e.g. pkg_S0001)")
     ap.add_argument("--workers", type=int, default=8)
@@ -1220,7 +1229,7 @@ def main() -> int:
     ap.add_argument("--no-upload", action="store_true", help="Skip creating/updating HF Pull Requests (local dry-run)")
     ap.add_argument("--no-upload-rejected", action="store_true", help="Do not attach rejected/REJECTED_<pkg>.parquet to HF PR")
     ap.add_argument("--local-manifest", type=Path, default=None, help="Optional local factory directory for offline/dry-run test")
-    args = ap.parse_args()
+    args = ap.parse_args(raw_argv)
 
     args.work_dir.mkdir(parents=True, exist_ok=True)
 

@@ -6,10 +6,11 @@ Uses only public Hugging Face metadata (no token required) and leaves README.md 
 
 from __future__ import annotations
 
+import argparse
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Tuple
 
 from huggingface_hub import hf_hub_download
 
@@ -32,7 +33,38 @@ def _fetch_json(repo_id: str, filename: str) -> Dict[str, Any]:
         return {}
 
 
+def _parse_enrichment_queue(units_mf: Dict[str, Any], raw_mf: Dict[str, Any]) -> Tuple[int, int, int]:
+    """Return `(total_units, unit_rows, raw_diverted_rows)` from HF manifests."""
+    total_units = 0
+    unit_rows = 0
+    if isinstance(units_mf, dict):
+        summary = units_mf.get("summary")
+        if isinstance(summary, dict):
+            total_units = int(summary.get("total_units") or 0)
+            unit_rows = int(summary.get("total_rows") or 0)
+        units_obj = units_mf.get("units")
+        if total_units == 0 and isinstance(units_obj, list):
+            total_units = len(units_obj)
+            unit_rows = sum(int(u.get("num_rows") or 0) for u in units_obj if isinstance(u, dict))
+        elif total_units == 0 and isinstance(units_obj, dict):
+            total_units = len(units_obj)
+            unit_rows = sum(int(u.get("num_rows") or 0) for u in units_obj.values() if isinstance(u, dict))
+
+    raw_rows = 0
+    if isinstance(raw_mf, dict):
+        files_obj = raw_mf.get("files")
+        if isinstance(files_obj, dict):
+            raw_rows = sum(int(v.get("rows") or 0) for v in files_obj.values() if isinstance(v, dict))
+        elif isinstance(raw_mf.get("summary"), dict):
+            raw_rows = int(raw_mf["summary"].get("unique_transcripts_total") or 0)
+    return total_units, unit_rows, raw_rows
+
+
 def main() -> int:
+    ap = argparse.ArgumentParser(description="Refresh live HF dataset & training counters in PROGRESS.md")
+    ap.add_argument("--dry-run", action="store_true", help="Fetch counters and print summary without writing PROGRESS.md")
+    args = ap.parse_args()
+
     now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
     ledger = _fetch_json(FACTORY_REPO, "contributors_ledger.json")
@@ -40,13 +72,30 @@ def main() -> int:
     factory_rows = 0
     factory_tokens = 0
     n_contributors = 0
+    enr_units_merged = 0
+    enr_rows_accepted = 0
+    enr_est_tokens = 0
+    n_enr_contributors = 0
     if isinstance(ledger, dict):
         for entry in ledger.values():
-            if isinstance(entry, dict) and "est_tokens" in entry:
+            if not isinstance(entry, dict):
+                continue
+            has_teacher = "est_tokens" in entry
+            has_enrich = int(entry.get("enrichment_units_merged") or 0) > 0
+            if has_teacher or has_enrich:
                 n_contributors += 1
                 factory_pkgs += int(entry.get("packages_merged") or 0)
                 factory_rows += int(entry.get("accepted_rows") or 0)
                 factory_tokens += int(entry.get("est_tokens") or 0)
+                enr_units_merged += int(entry.get("enrichment_units_merged") or 0)
+                enr_rows_accepted += int(entry.get("enrichment_rows_accepted") or 0)
+                enr_est_tokens += int(entry.get("enrichment_est_tokens") or 0)
+                if has_enrich:
+                    n_enr_contributors += 1
+
+    units_mf = _fetch_json(FACTORY_REPO, "enrichment_needed/units_manifest.json")
+    raw_enr_mf = {} if units_mf else _fetch_json(FACTORY_REPO, "enrichment_needed/enrichment_manifest.json")
+    enr_total_units, enr_unit_rows, enr_raw_rows = _parse_enrichment_queue(units_mf, raw_enr_mf)
 
     train_stats = _fetch_json(TRAINING_REPO, "DATASET_STATS.json")
     packed_batches = int(train_stats.get("packed_batches_ready") or 5)
@@ -62,6 +111,37 @@ def main() -> int:
         teacher_status = raw_teacher_status
 
     contrib_label = "1 contributor" if n_contributors == 1 else f"{n_contributors} contributors"
+    enr_contrib_label = (
+        "1 contributor" if n_enr_contributors == 1 else f"{n_enr_contributors} contributors"
+    )
+
+    if enr_total_units > 0:
+        enr_pct = 100.0 * enr_units_merged / enr_total_units
+        enr_vol_cell = (
+            f"{enr_units_merged:,} / {enr_total_units:,} units "
+            f"({enr_rows_accepted:,} / {enr_unit_rows:,} rows)"
+        )
+        enr_prog_cell = f"`{_bar(enr_pct)}` ({enr_contrib_label})"
+        enr_bullet = (
+            f"- **Wave-8B enrichment (`enrichment_needed/units/`):** "
+            f"{enr_units_merged:,} / {enr_total_units:,} units merged "
+            f"({enr_rows_accepted:,} / {enr_unit_rows:,} rows, {enr_contrib_label})."
+        )
+    elif enr_raw_rows > 0:
+        enr_vol_cell = f"{enr_raw_rows:,} diverted rows queued ({enr_units_merged:,} community units merged)"
+        enr_prog_cell = f"Open via `librememo-enrich` ({enr_contrib_label})"
+        enr_bullet = (
+            f"- **Wave-8B enrichment (`enrichment_needed/`):** "
+            f"{enr_raw_rows:,} diverted blind `ZERO_OP` rows queued "
+            f"({enr_units_merged:,} community units merged, {enr_contrib_label})."
+        )
+    else:
+        enr_vol_cell = f"{enr_units_merged:,} units merged ({enr_rows_accepted:,} rows)"
+        enr_prog_cell = enr_contrib_label
+        enr_bullet = (
+            f"- **Wave-8B enrichment (`enrichment_needed/`):** "
+            f"{enr_units_merged:,} units merged ({enr_rows_accepted:,} rows, {enr_contrib_label})."
+        )
 
     preview_target_b = 10.0
     full_target_b = 30.0
@@ -77,6 +157,7 @@ def main() -> int:
         f"- **Pretraining (LibreMemo 1.8B):** {trained_tokens_b:.2f}B / {preview_target_b:.1f}B tokens toward the public architecture preview ({full_target_b:.0f}B full pretraining run).",
         f"- **Packed batches (`batch_01..batch_{packed_batches:02d}`):** {packed_tokens_b:.2f}B real tokens ready.",
         f"- **Synthetic factory:** {factory_tokens / 1e9:.2f}B est. tokens across {factory_pkgs:,} merged packages ({contrib_label}).",
+        enr_bullet,
         "",
         f"Updated: {now_utc}",
         "",
@@ -85,6 +166,7 @@ def main() -> int:
         f"| Packed training dataset (`batch_01..batch_{packed_batches:02d}`) | {packed_tokens_b:.2f}B real tokens ({packed_batches} × 1B batches) | `{_bar(packed_preview_pct)}` to 10B preview | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |",
         f"| LibreMemo 1.8B pretraining | {trained_tokens_b:.2f}B / 10.0B preview (30B full) | `{_bar(trained_preview_pct)}` ({full_pct:.1f}% of 30B) | Architecture preview checkpoint at 10B tokens |",
         f"| Synthetic specialist factory (`pkg >= 1000`) | {factory_tokens / 1e9:.2f}B est. tokens ({factory_pkgs:,} pkgs, {factory_rows:,} rows) | {contrib_label} | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |",
+        f"| Wave-8B blind-chat enrichment | {enr_vol_cell} | {enr_prog_cell} | [`enrichment_needed/`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory/tree/main/enrichment_needed) |",
         f"| Filtered specialist split | {clean_spec_tokens_b:.2f}B est. tokens ({clean_spec_rows:,} rows) | Deduplicated & linted | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |",
         f"| General multilingual / STEM corpus (`V2`) | {nate_tokens_b:.2f}B est. tokens (7 groups) | Stage 1a covered (`B01`–`B06`); 5B cap before `nate-base-v3` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) |",
         f"| Teacher & judge status | {teacher_status} | `v2-clean-b4` (`b4-dpo`) active | [`Hy-Memory-30B-A3B-LibreChat`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) |",
@@ -96,14 +178,20 @@ def main() -> int:
         "",
         "## Roadmap",
         "1. **Phase 1 — Teacher v2-clean-b4 (b4-dpo) active & quality judge finalization (current):** `v2-clean-b4` (`b4-dpo`) is available across NVFP4, GGUF, and MLX-4bit (84.11% Gate 6a–6f, 100.00% Gate 6m, 93.9% live factory acceptance) while we finalize the dedicated quality judge.",
-        "2. **Phase 2 — Full-scale community generation:** Scale synthetic generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `v2-clean-b4` and apply the locked quality judge across all shards.",
+        "2. **Phase 2 — Full-scale community generation:** Scale synthetic generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `v2-clean-b4` and community Wave-8B enrichment (`librememo-enrich`), then apply the locked quality judge across all shards.",
         "3. **Phase 3 — 10B-token architecture preview:** Publish a public preview checkpoint of `LibreMemo_1.8B_E312.7M-642.0M` (`DDPLQwen4ExpForCausalLM`) once pretraining passes 10 billion tokens.",
         "4. **Phase 4 — 30B-token pretraining & post-training:** Finish the full 30B-token pretraining run, then post-training (Chunk-Level GRPO).",
         "",
     ])
-    (REPO_ROOT / "PROGRESS.md").write_text(progress_md, encoding="utf-8", newline="\n")
+    if not args.dry_run:
+        (REPO_ROOT / "PROGRESS.md").write_text(progress_md, encoding="utf-8", newline="\n")
 
-    print(f"[PROGRESS OK] factory={factory_tokens/1e9:.3f}B ({factory_pkgs} pkgs), packed={packed_tokens_b:.2f}B, trained={trained_tokens_b:.2f}B")
+    mode_tag = "PROGRESS DRY-RUN OK" if args.dry_run else "PROGRESS OK"
+    print(
+        f"[{mode_tag}] factory={factory_tokens/1e9:.3f}B ({factory_pkgs} pkgs), "
+        f"enrich={enr_units_merged}/{enr_total_units} units ({enr_rows_accepted} rows, raw_q={enr_raw_rows}, est={enr_est_tokens}), "
+        f"packed={packed_tokens_b:.2f}B, trained={trained_tokens_b:.2f}B"
+    )
     return 0
 
 

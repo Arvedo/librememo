@@ -1,19 +1,21 @@
 # Contributor Setup Guides — LibreMemo V2
 
-Here is how to connect a GPU, Mac, or Colab runtime to the LibreMemo V2 data factory. You will generate memory-update and title traces with the `v2-clean-b4` (`b4-dpo`) teacher model, which feed into our rolling pretraining batches for the student model (LibreMemo 1.8B) toward its 10B-token preview.
+Here is how to connect a GPU, Mac, Colab runtime, or zero-GPU laptop to the LibreMemo V2 data factory (`arvedo/librememo-v2-synth-factory`). You can either generate memory-update and title traces with the `v2-clean-b4` (`b4-dpo`) teacher model (`librememo-contribute`), or enrich blind `ZERO_OP` chats into Wave-8B update, delete, and eviction requests (`librememo-enrich`). All merged work feeds our rolling pretraining batches for LibreMemo 1.8B toward its 10B-token preview and 30B-token run.
 
-In short: grab a free Hugging Face **Write** token (`huggingface.co/settings/tokens`), run `librememo-detect-hw` or jump to your hardware section below. Note that 16 GB cards must use GGUF with MoE CPU offload, because the 17.67 GB NVFP4 build runs out of VRAM in vLLM.
+In short: grab a free Hugging Face **Write** token (`huggingface.co/settings/tokens`), run `librememo-detect-hw --mode both`, or jump to your hardware section below. Note that 16 GB cards must use GGUF with MoE CPU offload for the Teacher because the 17.67 GB NVFP4 build runs out of VRAM in vLLM, while Wave-8B enrichment runs with zero GPU on OpenRouter or locally on 32 GB+ GPUs and ≥ 48 GB Macs.
 
 ---
 
 ## Rules for contributors
 
-- **Do not cap outputs or context length:** Leave `max_tokens`, `max_output_tokens`, and thinking-length limits unset.
-- **Use a Write HF token:** The worker needs write access only to open community PRs on `refs/pr/*`.
+- **Avoid small output caps that clip reasoning:** Never use small caps like 512–8,192 tokens, which cut off `<think>` blocks or JSON mid-output. Leave output limits unset for Teacher runs. For Wave-8B enrichment, use a generous loop-safe ceiling (`--max-output-tokens 24576` default, or `0` to omit completely) and pass `--max-tokens 24576` to `mlx_lm.server` so its 512-token default never clips completions.
+- **Protect the 131k student context target:** Never truncate prompts. On Teacher runs, keep 24 GB and smaller GPUs on `standard/` (up to 8,192 input tokens), 40 GB+ GPUs on `longctx_first`, and run `64k–110k` ultra-longctx packages (`pkg_L25xxx..L29xxx`, `pkg_L35xxx..L39xxx`) only with ≥ 131k Teacher context (`--allow-ultra-longctx`). On Wave-8B enrichment runs, 40,960–65,536 server context is 131k-safe because the enricher LLM only reads the last 4 turns while Python preserves the full upstream transcript (up to 110k+ tokens) verbatim outside the prompt.
+- **Use approved permissive open-weight models only:** Wave-8B enrichment accepts only Apache-2.0 `Qwen4-35B-A3B` and MIT `DeepSeek-V4.1-Flash` models. Closed-source models (OpenAI, Anthropic, Google, xAI) and `Qwen3.8-Flash-Next` (Qwen Community License 1.0) are blocked.
+- **Use a Write HF token:** The workers need write access only to open community PRs on `refs/pr/*`.
 - **Optional hardware check:**
   ```bash
   pip install "git+https://github.com/Arvedo/librememo.git"
-  librememo-detect-hw
+  librememo-detect-hw --mode both
   ```
 
 ---
@@ -121,8 +123,106 @@ Open [`LibreMemo_V2_Colab_Worker.ipynb`](https://colab.research.google.com/drive
 
 ---
 
-## Blind-Request Bias & `enrichment_needed/` Pipeline
+## 7. Wave-8B blind-chat enrichment (`enrichment_needed/` via `librememo-enrich`)
 
-- Blind/`NATURAL` real-chat packages intentionally stay in the queue for authentic conversational grounding, even though they execute empirically at **`78.5% ZERO_OP` + `19.9% SET_NEW` = `98.4%`** (`1.6%` Update, `0.04%` Delete).
-- Post-merge, the factory pipeline deterministically routes 50% of newly merged active-memory blind `ZERO_OP` transcripts into `enrichment_needed/` to synthesize missing Update / Delete / Partial-Delete / Evict requests.
-- **Zero worker changes required & 100% contributor credit:** Your `submissions/` Parquets remain immutable and every accepted row counts 100% toward `CONTRIBUTORS.md`. Ultra-LongCtx (`64k–110k`, `pkg_L25xxx`) is automatically skipped unless `--allow-ultra-longctx` or `--focus-bands L25` is passed on >=131k nodes.
+Blind/`NATURAL` real-chat packages stay in the Teacher queue for authentic conversational grounding, even though they execute empirically at 78.5% `ZERO_OP` + 19.9% `SET_NEW` = 98.4% (1.6% Update, 0.04% Delete). Post-merge, the factory deterministically mirrors 50% of newly merged active-memory blind `ZERO_OP` transcripts into `enrichment_needed/` and packages them into compact, deduplicated work units (`enrichment_needed/units/enr_S0001+` with 250 standard chats and `enr_L0001+` with 100 long-context chats).
+
+Community contributors can enrich these units with `librememo-enrich` (or the alias `librememo-contribute enrich`). The enricher opens an `[ENRICH-CLAIM]` PR, submits verified `enrichment_submissions/{unit_id}.parquet` + `enrichment_audits/AUDIT_{unit_id}.json`, and renames the PR to `[ENRICH-READY]` for automated verification and credit in `CONTRIBUTORS.md`. Teacher `submissions/` stay immutable and receive full credit; ultra-longctx Teacher packages (`64k–110k`, `pkg_L25xxx..L29xxx` and Wave-8B `pkg_L35xxx..L39xxx`) are skipped unless `--allow-ultra-longctx` or `--focus-bands` is passed on ≥ 131k nodes.
+
+### Approved models & license policy
+
+- **Allowed (`Apache-2.0`):** `Qwen/Qwen4-35B-A3B`, `Qwen/Qwen4-35B-A3B-FP8`, `primitive-ai/Qwen4-35B-A3B-NVFP4-PLE-NVFP4`, `unsloth/Qwen4-35B-A3B-GGUF`, `mlx-community/Qwen4-35B-A3B-4bit-text`, `lmstudio-community/Qwen4-35B-A3B-MLX-4bit`, OpenRouter `qwen/qwen4-35b-a3b`.
+- **Allowed (`MIT`):** `deepseek-ai/DeepSeek-V4.1-Flash`, OpenRouter `deepseek/deepseek-v4.1-flash-1017`.
+- **Blocked (rejected client-side and server-side):** Closed-source models (OpenAI GPT/o1/o3/o4, Anthropic Claude, Google Gemini, xAI Grok) and `Qwen/Qwen3.8-Flash-Next` (Qwen Community License 1.0).
+
+### Context & loop-guard settings (why 40k–65k is 131k-safe)
+
+`Qwen4-35B-A3B` has a 1,048,576 native context window, so leaving `--max-model-len` unset on 32–48 GB GPUs allocates a 1M KV cache and OOMs. Because `librememo-enrich` only sends the system prompt (~750 tokens) plus the last 4 turns to the enricher LLM while keeping the full upstream transcript (up to 110k+ tokens) 100% verbatim in Python outside the prompt, setting 40,960–65,536 server context and `--max-output-tokens 24576` (pass `0` to omit completely) stops rare `<think>` loops cleanly without ever trimming the 131k student context target.
+
+### Option A — OpenRouter (any laptop, CPU, < 32 GB GPU, or < 48 GB Mac)
+
+Costs roughly $0.35–$0.55 per 1,000 enriched chats with `qwen/qwen4-35b-a3b` (~$0.65–$1.00 with `deepseek/deepseek-v4.1-flash-1017`), automatically sets `enforce_distillable_text: true`, and stops cleanly on `--max-usd` or HTTP 402:
+```bash
+pip install "git+https://github.com/Arvedo/librememo.git"
+
+# Primary Apache-2.0 Qwen4-35B-A3B
+HF_TOKEN=hf_... OPENROUTER_API_KEY=sk-or-... librememo-enrich \
+  --backend openrouter --model qwen/qwen4-35b-a3b \
+  --max-usd 5.0 --workers 12 --batch-units 2 \
+  --contributor-name "Your Name" --resume
+
+# Optional MIT DeepSeek-V4.1-Flash
+HF_TOKEN=hf_... OPENROUTER_API_KEY=sk-or-... librememo-enrich \
+  --backend openrouter --model deepseek/deepseek-v4.1-flash-1017 \
+  --max-usd 5.0 --workers 12 --batch-units 2 \
+  --contributor-name "Your Name" --resume
+```
+
+### Option B — Local vLLM or SGLang (32–96 GB NVIDIA GPUs)
+
+Supported local servers: `vLLM`, `SGLang`, `llama-server` (`llama.cpp`), and `mlx_lm.server`.
+
+**48–96 GB VRAM (RTX PRO 6000, H100, A100 80 GB, L40S, DGX Spark) — FP8 at 65,536 ctx:**
+```bash
+vllm serve Qwen/Qwen4-35B-A3B-FP8 \
+  --language-model-only --enable-prefix-caching \
+  --kv-cache-dtype fp8 --attention-config.indexer_kv_dtype fp8 \
+  --max-model-len 65536 --reasoning-parser qwen4 --trust-remote-code \
+  --served-model-name qwen4-35b-a3b --port 8000
+
+HF_TOKEN=hf_... librememo-enrich \
+  --backend openai_compat --api-url http://127.0.0.1:8000/v1/chat/completions \
+  --model qwen4-35b-a3b --workers 16 --batch-units 2 \
+  --contributor-name "Your Name" --resume
+```
+
+**32–40 GB VRAM (RTX 5090 32 GB, A100 40 GB) — NVFP4-PLE disk offload at 40,960 ctx:**
+```bash
+vllm serve primitive-ai/Qwen4-35B-A3B-NVFP4-PLE-NVFP4 \
+  --engram-config '{"disk_offload": true}' \
+  --language-model-only --enable-prefix-caching \
+  --kv-cache-dtype fp8 --attention-config.indexer_kv_dtype fp8 \
+  --max-model-len 40960 --reasoning-parser qwen4 --trust-remote-code \
+  --served-model-name qwen4-35b-a3b --port 8000
+
+HF_TOKEN=hf_... librememo-enrich \
+  --backend openai_compat --api-url http://127.0.0.1:8000/v1/chat/completions \
+  --model qwen4-35b-a3b --workers 12 --batch-units 2 \
+  --contributor-name "Your Name" --resume
+```
+
+### Option C — Docker (`MODE=enrich`)
+
+```bash
+# Local GPU (PROFILE=a100 | h100 | 5090 | blackwell | spark)
+docker run -d --restart unless-stopped --gpus all \
+  -e HF_TOKEN=hf_... -e CONTRIBUTOR_NAME="Your Name" \
+  -e MODE=enrich -e PROFILE=a100 \
+  -v librememo_cache:/cache ghcr.io/arvedo/librememo-vllm:latest
+
+# Zero-GPU OpenRouter container
+docker run -d --restart unless-stopped \
+  -e HF_TOKEN=hf_... -e OPENROUTER_API_KEY=sk-or-... \
+  -e CONTRIBUTOR_NAME="Your Name" -e MODE=enrich -e BACKEND=openrouter \
+  -e MAX_USD=5.0 -v librememo_cache:/cache ghcr.io/arvedo/librememo-vllm:latest
+```
+
+### Option D — Apple Silicon Macs (≥ 48 GB unified RAM)
+
+```bash
+# End-to-end launcher (uses MLX-4bit text by default, or BACKEND=llamacpp)
+HF_TOKEN=hf_... MODE=enrich CONTRIBUTOR_NAME="Your Name" bash scripts/mac_m4_contribute.sh
+
+# Or run manually with mlx_lm.server (always pass --max-tokens 24576 to override its 512-token default):
+mlx_lm.server --model mlx-community/Qwen4-35B-A3B-4bit-text --max-tokens 24576 --port 8000
+
+# Or llama-server Metal (-c 40960 on 48 GB, -c 65536 on ≥ 64 GB):
+llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M \
+  --jinja -fa on -ngl 99 --kv-unified -c 40960 -ctk q8_0 -ctv q8_0 \
+  --alias qwen4-35b-a3b --port 8000
+```
+Macs with less than 48 GB unified RAM should use Option A (OpenRouter).
+
+### Option E — Google Colab (1-Click Enricher Notebook)
+
+Open [`LibreMemo_V2_Colab_Enricher.ipynb`](https://colab.research.google.com/github/Arvedo/librememo/blob/main/notebooks/LibreMemo_V2_Colab_Enricher.ipynb), add `HF_TOKEN` (and optionally `OPENROUTER_API_KEY` for CPU/L4/T4 runtimes) in Colab Secrets, and run all cells. It runs vLLM FP8 (65,536 ctx) on G4/H100/A100 80 GB, NVFP4-PLE disk offload (40,960 ctx) on A100 40 GB, and OpenRouter mode on CPU/T4/L4.

@@ -328,8 +328,249 @@ def _format_launch_commands(hp: HardwareProfile) -> str:
     )
 
 
+@dataclass
+class EnrichHardwareProfile:
+    os_name: str
+    arch: str
+    gpu_name: str
+    vram_gb: float
+    compute_cap: str
+    ram_gb: float
+    is_jetson: bool
+    is_apple_silicon: bool
+    profile: str
+    backend: str
+    engine: str
+    model_repo: str
+    model_file: str
+    ctx_size: Optional[int]
+    max_output_tokens: int
+    tier: str
+    workers: int
+    batch_units: int
+    docker_image: str
+    notes: str
+
+
+def recommend_enrich_profile(
+    *,
+    gpu_name: str,
+    vram_gb: float,
+    compute_cap: str,
+    ram_gb: float,
+    is_jetson: bool = False,
+    is_apple_silicon: bool = False,
+    os_name: Optional[str] = None,
+    arch: Optional[str] = None,
+) -> EnrichHardwareProfile:
+    """Map detected hardware to a verified non-OOM Wave-8B enrichment setup.
+
+    Strictly uses permissive open-weight models (`Apache-2.0` / `MIT`):
+      - Primary: `Qwen/Qwen4-35B-A3B` (FP8, NVFP4-PLE disk offload, MLX 4-bit, GGUF, or OpenRouter)
+      - Secondary: `deepseek-ai/DeepSeek-V4.1-Flash` (`deepseek/deepseek-v4.1-flash-1017` on OpenRouter)
+    Uses 131k-safe loop-guard ceilings (`--max-output-tokens 24576`, enricher server ctx `40960`–`65536`);
+    full upstream transcripts up to 115k remain verbatim in Python outside the enricher prompt.
+    """
+    os_s = os_name or platform.system()
+    arch_s = arch or platform.machine()
+    cc_maj = 0
+    if compute_cap and "." in compute_cap:
+        try:
+            cc_maj = int(compute_cap.split(".")[0])
+        except ValueError:
+            cc_maj = 0
+
+    fp8_repo = "Qwen/Qwen4-35B-A3B-FP8"
+    nvfp4_ple_repo = "primitive-ai/Qwen4-35B-A3B-NVFP4-PLE-NVFP4"
+    mlx_repo = "mlx-community/Qwen4-35B-A3B-4bit-text"
+    gguf_repo = "unsloth/Qwen4-35B-A3B-GGUF"
+    gguf_file = "UD-Q4_K_M"
+    or_model = "qwen/qwen4-35b-a3b"
+
+    if is_apple_silicon:
+        if ram_gb >= 64.0:
+            return EnrichHardwareProfile(
+                os_name=os_s, arch=arch_s, gpu_name=gpu_name or "Apple Silicon",
+                vram_gb=ram_gb, compute_cap="Metal", ram_gb=ram_gb,
+                is_jetson=False, is_apple_silicon=True,
+                profile="mac_enrich_large", backend="mlx",
+                engine="mlx_lm.server (--max-tokens 24576) or llama-server Metal (-c 65536)",
+                model_repo=mlx_repo, model_file="", ctx_size=65536, max_output_tokens=24576,
+                tier="balanced", workers=4, batch_units=2,
+                docker_image="native (MODE=enrich bash scripts/mac_m4_contribute.sh)",
+                notes=">= 64 GB Unified RAM runs Qwen4-35B-A3B 4-bit (29.1 GB) natively via Metal with generous 64k ctx.",
+            )
+        if ram_gb >= 48.0:
+            return EnrichHardwareProfile(
+                os_name=os_s, arch=arch_s, gpu_name=gpu_name or "Apple Silicon",
+                vram_gb=ram_gb, compute_cap="Metal", ram_gb=ram_gb,
+                is_jetson=False, is_apple_silicon=True,
+                profile="mac_enrich_48gb", backend="mlx",
+                engine="mlx_lm.server (--max-tokens 24576) or llama-server Metal (-c 40960)",
+                model_repo=mlx_repo, model_file="", ctx_size=40960, max_output_tokens=24576,
+                tier="balanced", workers=2, batch_units=2,
+                docker_image="native (MODE=enrich bash scripts/mac_m4_contribute.sh)",
+                notes="48 GB Unified RAM runs Qwen4-35B-A3B 4-bit (29.1 GB) natively via Metal at 40k ctx.",
+            )
+        return EnrichHardwareProfile(
+            os_name=os_s, arch=arch_s, gpu_name=gpu_name or "Apple Silicon",
+            vram_gb=ram_gb, compute_cap="Metal", ram_gb=ram_gb,
+            is_jetson=False, is_apple_silicon=True,
+            profile="openrouter", backend="openrouter",
+            engine="OpenRouter API (enforce_distillable_text=true, zero local VRAM/RAM)",
+            model_repo=or_model, model_file="", ctx_size=1048576, max_output_tokens=24576,
+            tier="balanced", workers=12, batch_units=2, docker_image="",
+            notes="< 48 GB Unified RAM cannot hold Qwen4-35B-A3B (29.1 GB) comfortably. Use OpenRouter (~$0.35-$0.55 per 1,000 chats).",
+        )
+
+    if is_jetson:
+        if ram_gb >= 64.0:
+            return EnrichHardwareProfile(
+                os_name=os_s, arch=arch_s, gpu_name=gpu_name or "NVIDIA Jetson Orin/Thor",
+                vram_gb=ram_gb, compute_cap=compute_cap or "8.7", ram_gb=ram_gb,
+                is_jetson=True, is_apple_silicon=False,
+                profile="jetson_enrich", backend="vllm",
+                engine="vllm (NVFP4-PLE disk offload + FP8 KV) or llama-server (-c 65536)",
+                model_repo=nvfp4_ple_repo, model_file="", ctx_size=65536, max_output_tokens=24576,
+                tier="balanced", workers=8, batch_units=2,
+                docker_image="ghcr.io/arvedo/librememo-jetson:latest",
+                notes="64+ GB Jetson runs Qwen4-35B-A3B NVFP4-PLE (24.6 GB GPU + 10.7 GB NVMe PLE) at 64k ctx.",
+            )
+        return EnrichHardwareProfile(
+            os_name=os_s, arch=arch_s, gpu_name=gpu_name or "NVIDIA Jetson",
+            vram_gb=ram_gb, compute_cap=compute_cap or "8.7", ram_gb=ram_gb,
+            is_jetson=True, is_apple_silicon=False,
+            profile="openrouter", backend="openrouter",
+            engine="OpenRouter API (enforce_distillable_text=true, zero local VRAM)",
+            model_repo=or_model, model_file="", ctx_size=1048576, max_output_tokens=24576,
+            tier="balanced", workers=12, batch_units=2, docker_image="",
+            notes="< 64 GB Jetson: run zero-GPU OpenRouter enrichment (~$0.35-$0.55 per 1,000 chats).",
+        )
+
+    if vram_gb >= 48.0:
+        return EnrichHardwareProfile(
+            os_name=os_s, arch=arch_s, gpu_name=gpu_name, vram_gb=vram_gb, compute_cap=compute_cap, ram_gb=ram_gb,
+            is_jetson=False, is_apple_silicon=False,
+            profile="enrich_fp8", backend="vllm",
+            engine="vllm / SGLang (FP8 + FP8 KV, text-only)",
+            model_repo=fp8_repo, model_file="", ctx_size=65536, max_output_tokens=24576,
+            tier="balanced", workers=24 if vram_gb >= 75.0 else 14, batch_units=4 if vram_gb >= 75.0 else 2,
+            docker_image="ghcr.io/arvedo/librememo-vllm:latest",
+            notes=">= 48 GB VRAM runs Qwen/Qwen4-35B-A3B-FP8 (39.7 GB GPU + 20.5 GB host N-gram table) cleanly at 65536 ctx.",
+        )
+
+    if vram_gb >= 31.0 and cc_maj >= 8:
+        return EnrichHardwareProfile(
+            os_name=os_s, arch=arch_s, gpu_name=gpu_name, vram_gb=vram_gb, compute_cap=compute_cap, ram_gb=ram_gb,
+            is_jetson=False, is_apple_silicon=False,
+            profile="enrich_nvfp4_ple", backend="vllm",
+            engine="vllm (NVFP4 + NVMe PLE disk offload + FP8 KV, text-only)",
+            model_repo=nvfp4_ple_repo, model_file="", ctx_size=40960, max_output_tokens=24576,
+            tier="balanced", workers=12, batch_units=2,
+            docker_image="ghcr.io/arvedo/librememo-vllm:latest",
+            notes="32-40 GB VRAM runs primitive-ai/Qwen4-35B-A3B-NVFP4-PLE-NVFP4 (24.6 GB GPU + 10.7 GB NVMe PLE) cleanly at 40960 ctx.",
+        )
+
+    opt_gguf_note = (
+        f" Optional local fallback (>= 48 GB RAM detected): llama-server -hf {gguf_repo}:{gguf_file} -c 40960."
+        if (vram_gb >= 15.5 and ram_gb >= 48.0)
+        else ""
+    )
+    return EnrichHardwareProfile(
+        os_name=os_s, arch=arch_s, gpu_name=gpu_name or "None", vram_gb=vram_gb, compute_cap=compute_cap, ram_gb=ram_gb,
+        is_jetson=False, is_apple_silicon=False,
+        profile="openrouter", backend="openrouter",
+        engine="OpenRouter API (enforce_distillable_text=true, zero local VRAM)",
+        model_repo=or_model, model_file="", ctx_size=1048576, max_output_tokens=24576,
+        tier="balanced", workers=12, batch_units=2, docker_image="",
+        notes=(
+            "Qwen4-35B-A3B weights exceed < 32 GB GPU VRAM; use OpenRouter qwen/qwen4-35b-a3b "
+            "(~$0.35-$0.55 per 1,000 chats) or deepseek/deepseek-v4.1-flash-1017 with zero GPU needed."
+            + opt_gguf_note
+        ),
+    )
+
+
+def _format_enrich_launch_commands(ep: EnrichHardwareProfile) -> str:
+    if ep.backend == "openrouter":
+        lines = [
+            "1-Command OpenRouter Enrichment (zero GPU required, ~$0.35-$0.55 per 1,000 chats):",
+            "  HF_TOKEN=hf_... OPENROUTER_API_KEY=sk-or-... librememo-enrich \\",
+            f"    --backend openrouter --model {ep.model_repo} --max-usd 5.0 \\",
+            f"    --workers {ep.workers} --batch-units {ep.batch_units} --contributor-name \"Your Name\"",
+            "",
+            "  # Or MIT secondary model (DeepSeek-V4.1-Flash):",
+            "  HF_TOKEN=hf_... OPENROUTER_API_KEY=sk-or-... librememo-enrich \\",
+            "    --backend openrouter --model deepseek/deepseek-v4.1-flash-1017 --max-usd 5.0 \\",
+            f"    --workers {ep.workers} --batch-units {ep.batch_units} --contributor-name \"Your Name\"",
+        ]
+        if ep.vram_gb >= 15.5 and ep.ram_gb >= 48.0:
+            lines.extend([
+                "",
+                "Optional Local GGUF Fallback (llama-server + MoE CPU offload):",
+                "  llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M --jinja -fa on -ngl 99 \\",
+                "    --kv-unified -ot \".ffn_.*_exps.=CPU\" -c 40960 -ctk q8_0 -ctv q8_0 -np 2 \\",
+                "    --alias qwen4-35b-a3b --port 8000",
+                "  HF_TOKEN=hf_... librememo-enrich --api-url http://127.0.0.1:8000/v1/chat/completions \\",
+                "    --model qwen4-35b-a3b --workers 2 --batch-units 1 --contributor-name \"Your Name\"",
+            ])
+        return "\n".join(lines)
+
+    if ep.is_apple_silicon:
+        return (
+            "Option A — 1-Command Apple Silicon Metal Enricher:\n"
+            "  MODE=enrich HF_TOKEN=hf_... CONTRIBUTOR_NAME=\"Your Name\" bash scripts/mac_m4_contribute.sh\n\n"
+            "Option B — Native mlx_lm.server (passes --max-tokens 24576 to avoid 512-tok default):\n"
+            f"  python3 -m mlx_lm.server --model {ep.model_repo} --max-tokens {ep.max_output_tokens} --host 127.0.0.1 --port 8000\n"
+            "  HF_TOKEN=hf_... librememo-enrich --api-url http://127.0.0.1:8000/v1/chat/completions \\\n"
+            f"    --model {ep.model_repo} --workers {ep.workers} --batch-units {ep.batch_units} --contributor-name \"Your Name\"\n\n"
+            "Option C — Native llama-server Metal:\n"
+            f"  llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M --jinja -fa on -ngl 99 --kv-unified \\\n"
+            f"    -c {ep.ctx_size} -ctk q8_0 -ctv q8_0 -np {ep.workers} --alias qwen4-35b-a3b --port 8000"
+        )
+
+    if ep.is_jetson:
+        return (
+            "1-Command Jetson Enricher Docker:\n"
+            "  docker run -d --restart unless-stopped --runtime nvidia \\\n"
+            "    -e MODE=enrich -e HF_TOKEN=hf_... -e CONTRIBUTOR_NAME=\"Your Name\" -e PROFILE=jetson \\\n"
+            f"    -v librememo_cache:/cache {ep.docker_image}"
+        )
+
+    if ep.profile == "enrich_nvfp4_ple":
+        return (
+            "Option A — Prebuilt Docker (MODE=enrich):\n"
+            "  docker run -d --restart unless-stopped --gpus all \\\n"
+            "    -e MODE=enrich -e HF_TOKEN=hf_... -e CONTRIBUTOR_NAME=\"Your Name\" -e PROFILE=5090 \\\n"
+            f"    -v librememo_cache:/cache {ep.docker_image}\n\n"
+            "Option B — Native vLLM (NVFP4 + NVMe PLE disk offload, 40960 ctx):\n"
+            f"  vllm serve {ep.model_repo} \\\n"
+            "    --engram-config '{\"disk_offload\": true}' --language-model-only \\\n"
+            f"    --max-model-len {ep.ctx_size} --enable-prefix-caching \\\n"
+            "    --kv-cache-dtype fp8 --attention-config.indexer_kv_dtype fp8 \\\n"
+            "    --reasoning-parser qwen4 --trust-remote-code --served-model-name qwen4-35b-a3b --port 8000\n"
+            "  HF_TOKEN=hf_... librememo-enrich --api-url http://127.0.0.1:8000/v1/chat/completions \\\n"
+            f"    --model qwen4-35b-a3b --workers {ep.workers} --batch-units {ep.batch_units} --contributor-name \"Your Name\""
+        )
+
+    return (
+        "Option A — Prebuilt Docker (MODE=enrich):\n"
+        "  docker run -d --restart unless-stopped --gpus all \\\n"
+        "    -e MODE=enrich -e HF_TOKEN=hf_... -e CONTRIBUTOR_NAME=\"Your Name\" -e PROFILE=h100 \\\n"
+        f"    -v librememo_cache:/cache {ep.docker_image}\n\n"
+        "Option B — Native vLLM (FP8, text-only, 65536 ctx):\n"
+        f"  vllm serve {ep.model_repo} \\\n"
+        f"    --language-model-only --max-model-len {ep.ctx_size} --enable-prefix-caching \\\n"
+        "    --kv-cache-dtype fp8 --attention-config.indexer_kv_dtype fp8 \\\n"
+        "    --reasoning-parser qwen4 --trust-remote-code --served-model-name qwen4-35b-a3b --port 8000\n"
+        "  HF_TOKEN=hf_... librememo-enrich --api-url http://127.0.0.1:8000/v1/chat/completions \\\n"
+        f"    --model qwen4-35b-a3b --workers {ep.workers} --batch-units {ep.batch_units} --contributor-name \"Your Name\""
+    )
+
+
 def detect_hw_main(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Detect local hardware & print optimal LibreMemo V2 contributor setup.")
+    ap.add_argument("--mode", choices=["teacher", "enrich", "both"], default="both", help="Show Teacher, Wave-8B Enricher, or both recommendations")
     ap.add_argument("--json", action="store_true", help="Print machine-readable JSON output")
     ap.add_argument(
         "--mock-gpu",
@@ -346,25 +587,64 @@ def detect_hw_main(argv: Optional[list[str]] = None) -> int:
         cc = parts[2] if len(parts) > 2 else "8.9"
         ram_gb = float(parts[3]) if len(parts) > 3 else 64.0
         hp = recommend_profile(gpu_name=g_name, vram_gb=vram_gb, compute_cap=cc, ram_gb=ram_gb)
+        ep = recommend_enrich_profile(gpu_name=g_name, vram_gb=vram_gb, compute_cap=cc, ram_gb=ram_gb)
     else:
         hp = detect_hardware()
+        ep = recommend_enrich_profile(
+            gpu_name=hp.gpu_name,
+            vram_gb=hp.vram_gb,
+            compute_cap=hp.compute_cap,
+            ram_gb=hp.ram_gb,
+            is_jetson=hp.is_jetson,
+            is_apple_silicon=hp.is_apple_silicon,
+            os_name=hp.os_name,
+            arch=hp.arch,
+        )
 
     if args.json:
-        print(json.dumps(asdict(hp), indent=2))
+        if args.mode == "teacher":
+            print(json.dumps(asdict(hp), indent=2))
+        elif args.mode == "enrich":
+            print(json.dumps(asdict(ep), indent=2))
+        else:
+            payload = dict(asdict(hp))
+            payload["enrich"] = asdict(ep)
+            print(json.dumps(payload, indent=2))
         return 0
 
-    print("=== LibreMemo V2 Hardware Recommendation ===")
-    print(f"OS / Arch      : {hp.os_name} ({hp.arch})")
-    print(f"GPU            : {hp.gpu_name or 'None'} ({hp.vram_gb:.1f} GB VRAM, CC={hp.compute_cap or 'N/A'})")
-    print(f"System RAM     : {hp.ram_gb:.1f} GB")
-    print(f"Profile        : {hp.profile}")
-    print(f"Engine         : {hp.engine}")
-    print(f"Model          : {hp.model_repo}" + (f":{hp.model_file}" if hp.model_file else ""))
-    print(f"Context        : {hp.ctx_size or '262144 (native, omit --max-model-len)'}")
-    print(f"Worker Flags   : --tier {hp.tier} --workers {hp.workers} --batch-packages {hp.batch_packages}")
-    print(f"Notes          : {hp.notes}")
-    print()
-    print(_format_launch_commands(hp))
+    if args.mode in ("teacher", "both"):
+        print("=== LibreMemo V2 Hardware Recommendation (Teacher: librememo-contribute) ===")
+        print(f"OS / Arch      : {hp.os_name} ({hp.arch})")
+        print(f"GPU            : {hp.gpu_name or 'None'} ({hp.vram_gb:.1f} GB VRAM, CC={hp.compute_cap or 'N/A'})")
+        print(f"System RAM     : {hp.ram_gb:.1f} GB")
+        print(f"Profile        : {hp.profile}")
+        print(f"Engine         : {hp.engine}")
+        print(f"Model          : {hp.model_repo}" + (f":{hp.model_file}" if hp.model_file else ""))
+        print(f"Context        : {hp.ctx_size or '262144 (native, omit --max-model-len)'}")
+        print(f"Worker Flags   : --tier {hp.tier} --workers {hp.workers} --batch-packages {hp.batch_packages}")
+        print(f"Notes          : {hp.notes}")
+        print()
+        print(_format_launch_commands(hp))
+
+    if args.mode == "both":
+        print()
+        print("=" * 72)
+        print()
+
+    if args.mode in ("enrich", "both"):
+        print("=== LibreMemo V2 Hardware Recommendation (Wave-8B Enricher: librememo-enrich) ===")
+        print(f"OS / Arch      : {ep.os_name} ({ep.arch})")
+        print(f"GPU            : {ep.gpu_name or 'None'} ({ep.vram_gb:.1f} GB VRAM, CC={ep.compute_cap or 'N/A'})")
+        print(f"System RAM     : {ep.ram_gb:.1f} GB")
+        print(f"Profile        : {ep.profile} (backend={ep.backend})")
+        print(f"Engine         : {ep.engine}")
+        print(f"Model          : {ep.model_repo}" + (f":{ep.model_file}" if ep.model_file else ""))
+        print(f"Context / Out  : ctx={ep.ctx_size} | --max-output-tokens {ep.max_output_tokens} (loop guard; 0=omit)")
+        print(f"Enricher Flags : --tier {ep.tier} --workers {ep.workers} --batch-units {ep.batch_units}")
+        print("License Rule   : Apache-2.0 / MIT open-weight models only (NO closed-source, NO Qwen3.8-Flash-Next)")
+        print(f"Notes          : {ep.notes}")
+        print()
+        print(_format_enrich_launch_commands(ep))
     return 0
 
 

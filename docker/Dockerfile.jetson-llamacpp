@@ -6,6 +6,7 @@ FROM ${BASE_IMAGE}
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     HF_HOME=/cache/huggingface \
+    MODE=teacher \
     BACKEND=llamacpp \
     PROFILE=jetson \
     MAX_PACKAGES=999
@@ -13,7 +14,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 WORKDIR /app
 COPY pyproject.toml requirements.txt README.md LICENSE NOTICE /app/
 COPY src /app/src
-COPY librememo_worker.py /app/librememo_worker.py
+COPY librememo_worker.py librememo_enricher.py /app/
 COPY docker/entrypoint.sh /app/entrypoint.sh
 
 RUN pip3 install --no-cache-dir -r requirements.txt \

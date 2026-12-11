@@ -11,12 +11,14 @@ if [ -z "${HF_TOKEN:-}" ]; then
 fi
 
 export HF_HOME="${HF_HOME:-/cache/huggingface}"
-mkdir -p "$HF_HOME" /cache/worker /cache/meta /cache/models
+mkdir -p "$HF_HOME" /cache/worker /cache/enricher /cache/meta /cache/models
 
+MODE="${MODE:-teacher}"
 BACKEND="${BACKEND:-vllm}"
 PROFILE="${PROFILE:-4090}"
 REPO_FACTORY="${REPO_FACTORY:-arvedo/librememo-v2-synth-factory}"
 MAX_PACKAGES="${MAX_PACKAGES:-999}"
+MAX_UNITS="${MAX_UNITS:-999}"
 PORT="${PORT:-8010}"
 SERVED_MODEL="${SERVED_MODEL:-hy-memory-v2-clean}"
 EXTRA_LLAMA_ARGS="${EXTRA_LLAMA_ARGS:-}"
@@ -31,6 +33,185 @@ cleanup() {
   fi
 }
 trap cleanup EXIT INT TERM
+
+if [ "$MODE" = "enrich" ]; then
+  # Wave-8B community enrichment mode (Apache-2.0 Qwen4-35B-A3B or MIT DeepSeek-V4.1-Flash only)
+  MAX_OUTPUT_TOKENS="${MAX_OUTPUT_TOKENS:-24576}"
+  ENRICH_TIER="${TIER:-balanced}"
+
+  # Zero-GPU OpenRouter shortcut when BACKEND=openrouter or OPENROUTER_API_KEY is set without NVIDIA GPU
+  if [ "$BACKEND" = "openrouter" ] || { [ -n "${OPENROUTER_API_KEY:-}" ] && ! command -v nvidia-smi >/dev/null 2>&1; }; then
+    ENRICH_MODEL="${MODEL_REPO:-${ENRICH_MODEL:-qwen/qwen4-35b-a3b}}"
+    WORKERS="${WORKERS:-12}"
+    BATCH_UNITS="${BATCH_UNITS:-2}"
+    MAX_USD="${MAX_USD:-0}"
+    ENRICH_ARGS=(
+      --repo "$REPO_FACTORY"
+      --backend openrouter
+      --model "$ENRICH_MODEL"
+      --tier "$ENRICH_TIER"
+      --workers "$WORKERS"
+      --batch-units "$BATCH_UNITS"
+      --max-units "$MAX_UNITS"
+      --max-usd "$MAX_USD"
+      --max-output-tokens "$MAX_OUTPUT_TOKENS"
+      --cache-dir /cache/enricher
+      --hardware "${HARDWARE:-Docker-OpenRouter}"
+      --resume
+    )
+    if [ -n "${CONTRIBUTOR_NAME:-}" ]; then
+      ENRICH_ARGS+=(--contributor-name "$CONTRIBUTOR_NAME")
+    fi
+    echo "[ENTRYPOINT] Launching Wave-8B OpenRouter enricher (model=${ENRICH_MODEL}, tier=${ENRICH_TIER}, workers=${WORKERS})"
+    exec librememo-enrich "${ENRICH_ARGS[@]}"
+  fi
+
+  SERVED_ENRICH_MODEL="${SERVED_ENRICH_MODEL:-qwen4-35b-a3b}"
+  if [ "$BACKEND" = "vllm" ]; then
+    ENGRAM_ARGS=""
+    case "$PROFILE" in
+      h100|heavy|blackwell|b200|spark|g4|a100_80|fp8|48gb)
+        ENRICH_MODEL="${MODEL_REPO:-Qwen/Qwen4-35B-A3B-FP8}"
+        CTX_SIZE="${CTX_SIZE:-65536}"
+        WORKERS="${WORKERS:-14}"
+        BATCH_UNITS="${BATCH_UNITS:-2}"
+        GPU_MEM_UTIL="${GPU_MEM_UTIL:-0.90}"
+        HW_LABEL="${HARDWARE:-GPU-${PROFILE}-vLLM-Enrich}"
+        ;;
+      5090|a100|a100_40|nvfp4)
+        ENRICH_MODEL="${MODEL_REPO:-primitive-ai/Qwen4-35B-A3B-NVFP4-PLE-NVFP4}"
+        CTX_SIZE="${CTX_SIZE:-40960}"
+        WORKERS="${WORKERS:-12}"
+        BATCH_UNITS="${BATCH_UNITS:-2}"
+        GPU_MEM_UTIL="${GPU_MEM_UTIL:-0.90}"
+        ENGRAM_ARGS='--engram-config {"disk_offload":true}'
+        HW_LABEL="${HARDWARE:-GPU-${PROFILE}-vLLM-Enrich}"
+        ;;
+      jetson)
+        ENRICH_MODEL="${MODEL_REPO:-primitive-ai/Qwen4-35B-A3B-NVFP4-PLE-NVFP4}"
+        CTX_SIZE="${CTX_SIZE:-65536}"
+        WORKERS="${WORKERS:-8}"
+        BATCH_UNITS="${BATCH_UNITS:-2}"
+        GPU_MEM_UTIL="${GPU_MEM_UTIL:-0.82}"
+        ENGRAM_ARGS='--engram-config {"disk_offload":true}'
+        HW_LABEL="${HARDWARE:-Jetson-64GB-vLLM-Enrich}"
+        ;;
+      *)
+        echo "[ERROR] PROFILE='$PROFILE' has <32 GB VRAM and cannot fit Qwen4-35B-A3B locally in vLLM."
+        echo "        Use zero-GPU OpenRouter mode instead:"
+        echo "          -e MODE=enrich -e BACKEND=openrouter -e OPENROUTER_API_KEY=sk-or-... -e HF_TOKEN=hf_..."
+        echo "        Or select a 32-96 GB GPU profile: 5090, a100, h100, blackwell, b200, spark, g4, jetson."
+        exit 1
+        ;;
+    esac
+
+    echo "[ENTRYPOINT] Starting vLLM Qwen4 enricher: model=${ENRICH_MODEL} ctx=${CTX_SIZE} workers=${WORKERS}"
+    VLLM_CMD=(
+      vllm serve "$ENRICH_MODEL"
+      --language-model-only
+      --max-model-len "$CTX_SIZE"
+      --gpu-memory-utilization "$GPU_MEM_UTIL"
+      --kv-cache-dtype fp8
+      --attention-config.indexer_kv_dtype fp8
+      --enable-prefix-caching
+      --reasoning-parser qwen4
+      --trust-remote-code
+      --served-model-name "$SERVED_ENRICH_MODEL"
+      --host 127.0.0.1
+      --port "$PORT"
+    )
+    if [ -n "$ENGRAM_ARGS" ]; then
+      VLLM_CMD+=(--engram-config '{"disk_offload": true}')
+    fi
+    if [ -n "$EXTRA_VLLM_ARGS" ]; then
+      # shellcheck disable=SC2206
+      VLLM_CMD+=($EXTRA_VLLM_ARGS)
+    fi
+    "${VLLM_CMD[@]}" >/cache/vllm_enrich_server.log 2>&1 &
+    SERVER_PID=$!
+    ENRICH_BACKEND="vllm"
+
+  elif [ "$BACKEND" = "llamacpp" ]; then
+    GGUF_REPO="${GGUF_REPO:-unsloth/Qwen4-35B-A3B-GGUF}"
+    GGUF_TAG="${GGUF_TAG:-UD-Q4_K_M}"
+    case "$PROFILE" in
+      heavy|a100|h100|jetson|5090)
+        CTX_SIZE="${CTX_SIZE:-65536}"
+        NP="${NP:-4}"
+        WORKERS="${WORKERS:-4}"
+        BATCH_UNITS="${BATCH_UNITS:-2}"
+        HW_LABEL="${HARDWARE:-CUDA-${PROFILE}-GGUF-Enrich}"
+        ;;
+      *)
+        CTX_SIZE="${CTX_SIZE:-40960}"
+        NP="${NP:-2}"
+        WORKERS="${WORKERS:-2}"
+        BATCH_UNITS="${BATCH_UNITS:-1}"
+        EXTRA_LLAMA_ARGS="${EXTRA_LLAMA_ARGS:---kv-unified -ot .ffn_.*_exps.=CPU}"
+        HW_LABEL="${HARDWARE:-CUDA-${PROFILE}-GGUF-Enrich}"
+        ;;
+    esac
+
+    echo "[ENTRYPOINT] Starting llama-server Qwen4 enricher: ${GGUF_REPO}:${GGUF_TAG} ctx=${CTX_SIZE} np=${NP}"
+    # shellcheck disable=SC2086
+    llama-server \
+      -hf "${GGUF_REPO}:${GGUF_TAG}" \
+      --jinja -fa on -ngl 99 \
+      -c "$CTX_SIZE" \
+      -ctk q8_0 -ctv q8_0 \
+      -np "$NP" \
+      --alias "$SERVED_ENRICH_MODEL" \
+      --host 127.0.0.1 \
+      --port "$PORT" \
+      $EXTRA_LLAMA_ARGS \
+      >/cache/llama_enrich_server.log 2>&1 &
+    SERVER_PID=$!
+    ENRICH_BACKEND="llamacpp"
+  else
+    echo "[ERROR] Unknown enrich BACKEND='$BACKEND' (expected openrouter, vllm, or llamacpp)"
+    exit 1
+  fi
+
+  echo "[ENTRYPOINT] Waiting for http://127.0.0.1:${PORT}/v1/models ..."
+  for _ in $(seq 1 360); do
+    if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+      echo "[ERROR] Enricher inference server exited early. Last 60 log lines:"
+      tail -n 60 /cache/*enrich_server.log 2>/dev/null || true
+      exit 1
+    fi
+    if python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${PORT}/v1/models', timeout=2)" >/dev/null 2>&1; then
+      echo "[ENTRYPOINT] Enricher inference server is healthy!"
+      break
+    fi
+    sleep 2
+  done
+
+  ENRICH_ARGS=(
+    --repo "$REPO_FACTORY"
+    --backend "$ENRICH_BACKEND"
+    --api-url "http://127.0.0.1:${PORT}/v1/chat/completions"
+    --model "$SERVED_ENRICH_MODEL"
+    --tier "$ENRICH_TIER"
+    --workers "$WORKERS"
+    --batch-units "$BATCH_UNITS"
+    --max-units "$MAX_UNITS"
+    --max-output-tokens "$MAX_OUTPUT_TOKENS"
+    --cache-dir /cache/enricher
+    --hardware "$HW_LABEL"
+    --resume
+  )
+  if [ -n "${CONTRIBUTOR_NAME:-}" ]; then
+    ENRICH_ARGS+=(--contributor-name "$CONTRIBUTOR_NAME")
+  fi
+
+  echo "[ENTRYPOINT] Launching librememo-enrich (backend=${ENRICH_BACKEND}, tier=${ENRICH_TIER}, workers=${WORKERS}, batch_units=${BATCH_UNITS})"
+  exec librememo-enrich "${ENRICH_ARGS[@]}"
+fi
+
+if [ "$MODE" != "teacher" ]; then
+  echo "[ERROR] Unknown MODE='$MODE' (expected teacher or enrich)"
+  exit 1
+fi
 
 if [ "$BACKEND" = "vllm" ]; then
   KV_ARGS="--kv-cache-dtype fp8"
@@ -148,8 +329,6 @@ elif [ "$BACKEND" = "llamacpp" ]; then
   GGUF_FILE="${GGUF_FILE:-Hy-Memory-30B-A3B-LibreChat-v2-b4-Q4_K_M.gguf}"
   case "$PROFILE" in
     16gb|4080|4080super|5060ti)
-      # 16 GB VRAM + >=32 GB RAM (RTX 4080 SUPER, 4080, 5060 Ti 16 GB, 4070 Ti SUPER):
-      # Keeps attention, shared layers & KV cache on GPU while streaming sparse MoE experts from system RAM.
       CTX_SIZE="${CTX_SIZE:-32768}"
       NP="${NP:-2}"
       EXTRA_LLAMA_ARGS="${EXTRA_LLAMA_ARGS:---kv-unified -ot .ffn_.*_exps.=CPU}"
