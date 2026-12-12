@@ -62,10 +62,10 @@ Run `librememo-detect-hw --mode both` after `pip install "git+https://github.com
 
 | Hardware / Budget | Model & Engine | Command |
 | :--- | :--- | :--- |
-| **Any CPU / Laptop / `< 32 GB` GPU (OpenRouter, zero GPU)** | `qwen/qwen4-35b-a3b` (`Apache-2.0`, ~$0.35–$0.55/1k) or `deepseek/deepseek-v4.1-flash-1017` (`MIT`) | `HF_TOKEN=hf_... OPENROUTER_API_KEY=sk-or-... librememo-enrich --backend openrouter --max-usd 5.0 --workers 12 --batch-units 2 --contributor-name "Your Name" --resume` |
 | **`48–96 GB` VRAM (`G4`, `H100`, `A100 80 GB`, `L40S`, `DGX Spark`)** | `Qwen/Qwen4-35B-A3B-FP8` on `vllm` (`65536` ctx, `--language-model-only`) | `docker run -d --restart unless-stopped --gpus all -e HF_TOKEN=hf_... -e MODE=enrich -e PROFILE=a100 -v librememo_cache:/cache ghcr.io/arvedo/librememo-vllm:latest` |
 | **`32–40 GB` VRAM (`RTX 5090`, `A100 40 GB`)** | `primitive-ai/Qwen4-35B-A3B-NVFP4-PLE-NVFP4` on `vllm` (`40960` ctx, `--engram-config '{"disk_offload": true}'`) | `docker run -d --restart unless-stopped --gpus all -e HF_TOKEN=hf_... -e MODE=enrich -e PROFILE=5090 -v librememo_cache:/cache ghcr.io/arvedo/librememo-vllm:latest` |
 | **Apple Silicon (`>= 48 GB` RAM)** | `mlx-community/Qwen4-35B-A3B-4bit-text` (`--max-tokens 24576`) | `HF_TOKEN=hf_... MODE=enrich CONTRIBUTOR_NAME="Your Name" bash scripts/mac_m4_contribute.sh` |
+| **Optional Paid API (Zero GPU / `< 32 GB` GPU / `< 48 GB` Mac)** | `qwen/qwen4-35b-a3b` (`Apache-2.0`, about USD 0.35–0.55/1k) or `deepseek/deepseek-v4.1-flash-1017` (`MIT`) | `HF_TOKEN=hf_... OPENROUTER_API_KEY=sk-or-... librememo-enrich --backend openrouter --max-usd 5.0 --workers 12 --batch-units 2 --contributor-name "Your Name" --resume` |
 
 ---
 

@@ -141,30 +141,11 @@ Community contributors can enrich those units with `librememo-enrich` (or the al
 
 ### Context & loop-guard settings (why 40k–65k is 131k-safe)
 
-`Qwen4-35B-A3B` has a 1,048,576 native context window, so leaving `--max-model-len` unset on 32–48 GB GPUs allocates a 1M KV cache and OOMs. Because `librememo-enrich` only sends the system prompt (~750 tokens) plus the last 4 turns to the enricher LLM while keeping the full upstream transcript (up to 110k+ tokens) 100% verbatim in Python outside the prompt, setting 40,960–65,536 server context and `--max-output-tokens 24576` (pass `0` to omit completely) stops rare `<think>` loops cleanly without ever trimming the 131k student context target.
+`Qwen4-35B-A3B` has a 1,048,576 native context window, so leaving `--max-model-len` unset on 32–48 GB GPUs allocates a 1M KV cache and OOMs. Because `librememo-enrich` only sends the system prompt (about 750 tokens) plus the last 4 turns to the enricher LLM while keeping the full upstream transcript (up to 110k+ tokens) 100% verbatim in Python outside the prompt, setting 40,960–65,536 server context and `--max-output-tokens 24576` (pass `0` to omit completely) stops rare `<think>` loops cleanly without ever trimming the 131k student context target.
 
-### Option A — OpenRouter (any laptop, CPU, < 32 GB GPU, or < 48 GB Mac)
+### Option A — Local vLLM or SGLang (`32–96 GB` NVIDIA GPUs — `Qwen/Qwen4-35B-A3B` preferred)
 
-Costs roughly $0.35–$0.55 per 1,000 enriched chats with `qwen/qwen4-35b-a3b` (~$0.65–$1.00 with `deepseek/deepseek-v4.1-flash-1017`), automatically sets `enforce_distillable_text: true`, and stops cleanly on `--max-usd` or HTTP 402:
-```bash
-pip install "git+https://github.com/Arvedo/librememo.git"
-
-# Primary Apache-2.0 Qwen4-35B-A3B
-HF_TOKEN=hf_... OPENROUTER_API_KEY=sk-or-... librememo-enrich \
-  --backend openrouter --model qwen/qwen4-35b-a3b \
-  --max-usd 5.0 --workers 12 --batch-units 2 \
-  --contributor-name "Your Name" --resume
-
-# Optional MIT DeepSeek-V4.1-Flash
-HF_TOKEN=hf_... OPENROUTER_API_KEY=sk-or-... librememo-enrich \
-  --backend openrouter --model deepseek/deepseek-v4.1-flash-1017 \
-  --max-usd 5.0 --workers 12 --batch-units 2 \
-  --contributor-name "Your Name" --resume
-```
-
-### Option B — Local vLLM or SGLang (32–96 GB NVIDIA GPUs)
-
-Supported local servers: `vLLM`, `SGLang`, `llama-server` (`llama.cpp`), and `mlx_lm.server`.
+Deploying Apache-2.0 `Qwen/Qwen4-35B-A3B` locally on your own GPU is always our favorite setup when hardware allows. Supported local servers: `vLLM`, `SGLang`, `llama-server` (`llama.cpp`), and `mlx_lm.server`.
 
 **48–96 GB VRAM (RTX PRO 6000, H100, A100 80 GB, L40S, DGX Spark) — FP8 at 65,536 ctx:**
 ```bash
@@ -195,23 +176,19 @@ HF_TOKEN=hf_... librememo-enrich \
   --contributor-name "Your Name" --resume
 ```
 
-### Option C — Docker (`MODE=enrich`)
+### Option B — Docker (`MODE=enrich`, local GPU)
 
 ```bash
-# Local GPU (PROFILE=a100 | h100 | 5090 | blackwell | spark)
+# Local GPU running Qwen/Qwen4-35B-A3B (PROFILE=a100 | h100 | 5090 | blackwell | spark)
 docker run -d --restart unless-stopped --gpus all \
   -e HF_TOKEN=hf_... -e CONTRIBUTOR_NAME="Your Name" \
   -e MODE=enrich -e PROFILE=a100 \
   -v librememo_cache:/cache ghcr.io/arvedo/librememo-vllm:latest
-
-# Zero-GPU OpenRouter container
-docker run -d --restart unless-stopped \
-  -e HF_TOKEN=hf_... -e OPENROUTER_API_KEY=sk-or-... \
-  -e CONTRIBUTOR_NAME="Your Name" -e MODE=enrich -e BACKEND=openrouter \
-  -e MAX_USD=5.0 -v librememo_cache:/cache ghcr.io/arvedo/librememo-vllm:latest
 ```
 
-### Option D — Apple Silicon Macs (≥ 48 GB unified RAM)
+For zero-GPU Docker via paid OpenRouter, see Option E below (pass `-e BACKEND=openrouter -e OPENROUTER_API_KEY=...` without `--gpus all`).
+
+### Option C — Apple Silicon Macs (≥ 48 GB unified RAM)
 
 ```bash
 # End-to-end launcher (uses MLX-4bit text by default, or BACKEND=llamacpp)
@@ -225,8 +202,27 @@ llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M \
   --jinja -fa on -ngl 99 --kv-unified -c 40960 -ctk q8_0 -ctv q8_0 \
   --alias qwen4-35b-a3b --port 8000
 ```
-Macs with less than 48 GB unified RAM should use Option A (OpenRouter).
+Macs with less than 48 GB unified RAM can use Option E (OpenRouter).
 
-### Option E — Google Colab (1-Click Enricher Notebook)
+### Option D — Google Colab (1-Click Enricher Notebook)
 
 Open [`LibreMemo_V2_Colab_Enricher.ipynb`](https://colab.research.google.com/github/Arvedo/librememo/blob/main/notebooks/LibreMemo_V2_Colab_Enricher.ipynb), add `HF_TOKEN` (and optionally `OPENROUTER_API_KEY` for CPU/L4/T4 runtimes) in Colab Secrets, and run all cells. It runs vLLM FP8 (65,536 ctx) on G4/H100/A100 80 GB, NVFP4-PLE disk offload (40,960 ctx) on A100 40 GB, and OpenRouter mode on CPU/T4/L4.
+
+### Option E — OpenRouter (optional paid API — any laptop, CPU, < 32 GB GPU, or < 48 GB Mac)
+
+Optional paid fallback when no local 32 GB+ GPU or ≥ 48 GB Mac is available. Costs roughly USD 0.35–0.55 per 1,000 enriched chats with `qwen/qwen4-35b-a3b` (about USD 0.65–1.00 with `deepseek/deepseek-v4.1-flash-1017`), automatically sets `enforce_distillable_text: true`, and stops cleanly on `--max-usd` or HTTP 402:
+```bash
+pip install "git+https://github.com/Arvedo/librememo.git"
+
+# Primary Apache-2.0 Qwen4-35B-A3B
+HF_TOKEN=hf_... OPENROUTER_API_KEY=sk-or-... librememo-enrich \
+  --backend openrouter --model qwen/qwen4-35b-a3b \
+  --max-usd 5.0 --workers 12 --batch-units 2 \
+  --contributor-name "Your Name" --resume
+
+# Optional MIT DeepSeek-V4.1-Flash
+HF_TOKEN=hf_... OPENROUTER_API_KEY=sk-or-... librememo-enrich \
+  --backend openrouter --model deepseek/deepseek-v4.1-flash-1017 \
+  --max-usd 5.0 --workers 12 --batch-units 2 \
+  --contributor-name "Your Name" --resume
+```
