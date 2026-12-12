@@ -56,7 +56,7 @@
   <text x="304.0" y="343.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">Used in rolling B01–B08 batches</text>
   <rect x="292.0" y="374.0" width="234.0" height="68.0" rx="10.0" fill="#FFFFFF" stroke="#0369A1" stroke-width="1.3"/>
   <text x="304.0" y="395.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#0369A1" text-anchor="start">arvedo/nate-base-v3</text>
-  <text x="304.0" y="414.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#374151" text-anchor="start">50B target · Phase 1 active</text>
+  <text x="304.0" y="414.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#374151" text-anchor="start">50B target · 5 shards (0.12B)</text>
   <text x="304.0" y="431.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">35+ langs · curated by nate-judge</text>
   <rect x="584.0" y="152.0" width="242.0" height="162.0" rx="10.0" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.3"/>
   <text x="596.0" y="173.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#0F766E" text-anchor="start">librememo-v2-training-data</text>
@@ -73,7 +73,7 @@
   <text x="596.0" y="418.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7280" text-anchor="start">uint16 &amp; 128-aligned vocabulary</text>
   <rect x="876.0" y="152.0" width="248.0" height="162.0" rx="10.0" fill="#EEF9F0" stroke="#06840D" stroke-width="1.3"/>
   <text x="888.0" y="173.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="700" fill="#06840D" text-anchor="start">LibreMemo 1.8B (Experiment)</text>
-  <text x="888.0" y="192.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#374151" text-anchor="start">Pretraining: 5.89B / 10B preview</text>
+  <text x="888.0" y="192.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#374151" text-anchor="start">Pretraining: 6.29B / 10B preview</text>
   <text x="888.0" y="209.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">30B + exp. post-train → 60B / 90B</text>
   <text x="888.0" y="226.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7280" text-anchor="start">Looped PLE (312.7M–642.0M active)</text>
   <text x="888.0" y="248.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#05660A" text-anchor="start">First experimental model version</text>

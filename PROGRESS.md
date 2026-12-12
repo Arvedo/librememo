@@ -8,21 +8,21 @@ Live snapshot of our dataset generation and pretraining progress for our experim
 
 ![arvedo/nate-base-v3 — 10-Pillar Composition Progress](docs/assets/progress_nate_v3.svg)
 
-- **Pretraining (LibreMemo 1.8B):** 5.89B / 10.0B tokens toward the public architecture preview (30B full pretraining run).
+- **Pretraining (LibreMemo 1.8B):** 6.29B / 10.0B tokens toward the public architecture preview (30B full pretraining run).
 - **Packed batches (`batch_01..batch_08`):** 8.00B real tokens ready.
-- **Synthetic factory:** 5.68B est. tokens across 6,989 merged packages (3 contributors).
+- **Synthetic factory:** 5.69B est. tokens across 7,003 merged packages (3 contributors).
 - **Wave-8B enrichment (`enrichment_needed/units/`):** 0 / 120 units merged (0 / 30,000 rows, 0 contributors).
 
-Updated: 2026-12-12 18:17 UTC
+Updated: 2026-12-12 20:36 UTC
 
 | Stream | Current Volume | Progress | Link |
 | :--- | :---: | :--- | :--- |
 | Packed training dataset (`batch_01..batch_08`) | 8.00B real tokens (8 × 1B batches) | `[################----] 80.0%` to 10B preview | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
-| LibreMemo 1.8B pretraining | 5.89B / 10.0B preview (30B full) | `[############--------] 58.9%` (19.6% of 30B) | Architecture preview checkpoint at 10B tokens |
-| Synthetic specialist factory (`pkg >= 1000`) | 5.68B est. tokens (6,989 pkgs, 2,758,886 rows) | 3 contributors | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
+| LibreMemo 1.8B pretraining | 6.29B / 10.0B preview (30B full) | `[#############-------] 62.9%` (21.0% of 30B) | Architecture preview checkpoint at 10B tokens |
+| Synthetic specialist factory (`pkg >= 1000`) | 5.69B est. tokens (7,003 pkgs, 2,765,039 rows) | 3 contributors | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
 | Wave-8B blind-chat enrichment | 0 / 120 units (0 / 30,000 rows) | `[--------------------] 0.0%` (0 contributors) | [`enrichment_needed/`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory/tree/main/enrichment_needed) |
 | Filtered specialist split | 5.53B est. tokens (2,695,111 rows) | Deduplicated & linted | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
-| General multilingual / STEM corpus (`V2` -> `V3`) | 4.20B est. (`V2`, 188 shards) + `V3` (5 shards · 0.13B) | Dynamic `V2` (`B01`–`B08`); `V3` curating w/ `nate-judge` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) · [`nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) |
+| General multilingual / STEM corpus (`V2` -> `V3`) | 4.20B est. (`V2`, 188 shards) + `V3` (5 shards · 0.125B) | Dynamic `V2` (`B01`–`B08`); `V3` curating w/ `nate-judge` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) · [`nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) |
 | Teacher & quality judge | `v2-clean-b4` (`b4-dpo`) teacher + `arvedo/nate-judge` (`v4.0-r2` NVFP4) live | `v2-clean-b4` & `nate-judge` (`rho=0.8224`) live | [`Hy-Memory-30B-A3B`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) · [`nate-judge`](https://huggingface.co/arvedo/nate-judge) |
 
 ## Specialist Token Targets

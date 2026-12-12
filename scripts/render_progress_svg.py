@@ -78,12 +78,14 @@ def _esc(val: Any) -> str:
 
 
 def _fmt_b(val: float, *, signed: bool = False) -> str:
-    """Format a token value in billions cleanly (e.g., `0.13B`, `6.16B`, `+0.36B`)."""
+    """Format a token value in billions cleanly (e.g., `0.125B`, `6.16B`, `+0.36B`)."""
     prefix = "+" if (signed and val >= 0) else ""
     if abs(val) >= 100.0:
         return f"{prefix}{val:.1f}B"
     if abs(val) > 0.0 and abs(val) < 0.01:
         return f"{prefix}{val * 1000.0:.1f}M"
+    if 0.01 <= abs(val) < 0.25 and abs(val * 100.0 - round(val * 100.0)) >= 0.05:
+        return f"{prefix}{val:.3f}B"
     return f"{prefix}{val:.2f}B"
 
 
@@ -265,9 +267,10 @@ def write_svg_if_changed(path: Path, svg_text: str) -> bool:
     return True
 
 
-def _svg_defs() -> str:
+def _svg_defs(total_h: int) -> str:
     return (
         "  <defs>\n"
+        f'    <clipPath id="card_clip"><rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0"/></clipPath>\n'
         '    <pattern id="hatch_banked" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">\n'
         '      <rect width="8" height="8" fill="#BAE6FD"/>\n'
         '      <line x1="0" y1="0" x2="0" y2="8" stroke="#0369A1" stroke-width="3.2"/>\n'
@@ -307,7 +310,7 @@ def _render_ladder_pills(
 def _render_kpi_strip(els: List[str], metrics: Dict[str, Any], *, y: float = 112.0, target_label: str = "") -> None:
     """Render the 4-card KPI strip (`Collected`, `Balanced Mix Now`, `Checkpoint Fill`, `#1 Bottleneck`)."""
     T = metrics["total_target"]
-    t_lbl = target_label or f"{T:.0f}B" if T >= 10 else f"{T:.1f}B"
+    t_lbl = target_label or (f"{T:.0f}B" if T >= 10 else f"{T:.1f}B")
     cards = [
         (
             "Total Collected",
@@ -455,12 +458,18 @@ def _render_composition_rows(
 
     end_y = start_y + len(cats) * row_h
     # Single vertical dashed cdemy-Green watermark line cutting across every bar at P_bal%
+    if p_bal <= 0.01:
+        wm_line_x = bar_x - 2.0
+        wm_anchor = "start"
+        wm_tx = bar_x
+    else:
+        wm_line_x = wm_x
+        wm_anchor = "start" if p_bal < 80.0 else "end"
+        wm_tx = wm_x + 5.0 if p_bal < 80.0 else wm_x - 5.0
     els.append(
-        f'<line x1="{wm_x:.2f}" y1="{start_y - 2.0:.1f}" x2="{wm_x:.2f}" y2="{end_y - 2.0:.1f}" '
+        f'<line x1="{wm_line_x:.2f}" y1="{start_y - 2.0:.1f}" x2="{wm_line_x:.2f}" y2="{end_y - 2.0:.1f}" '
         f'stroke="{_COLOR_GREEN}" stroke-width="1.8" stroke-dasharray="4,3"/>'
     )
-    wm_anchor = "start" if p_bal < 80.0 else "end"
-    wm_tx = wm_x + 5.0 if p_bal < 80.0 else wm_x - 5.0
     els.append(
         f'<text x="{wm_tx:.2f}" y="{end_y + 11.0:.1f}" font-family="{_FONT_MONO}" '
         f'font-size="10" font-weight="700" fill="{_COLOR_GREEN}" text-anchor="{wm_anchor}">'
@@ -510,6 +519,7 @@ def render_nate_v3_svg(
 
     payload_for_hash = {
         "kind": "nate_v3",
+        "render_v": 2,
         "active_target_b": round(float(active_target_b), 4),
         "total_shards": int(total_shards),
         "total_rows": int(total_rows),
@@ -531,8 +541,9 @@ def render_nate_v3_svg(
     total_h = int(round(after_bars_y + footer_h))
 
     els: List[str] = [
-        f'<rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.5"/>',
-        '<rect x="1.0" y="1.0" width="1158.0" height="6.0" rx="3.0" fill="#06840D"/>',
+        f'<rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0" fill="#FFFFFF"/>',
+        '<rect x="1.0" y="1.0" width="1158.0" height="7.0" fill="#06840D" clip-path="url(#card_clip)"/>',
+        f'<rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0" fill="none" stroke="#E5E7EB" stroke-width="1.5"/>',
         f'<text x="36.0" y="44.0" font-family="{_FONT_SANS}" font-size="22" font-weight="700" fill="#111827" text-anchor="start">arvedo/nate-base-v3 — 10-Pillar Composition Progress</text>',
         f'<text x="36.0" y="68.0" font-family="{_FONT_SANS}" font-size="13" font-weight="400" fill="#50596C" text-anchor="start">'
         f'{_esc(f"Unrestricted commercial open mixture · {total_shards} shards · {total_rows:,} rows · {admitted_pools or 83} registry pools")}</text>',
@@ -555,7 +566,7 @@ def render_nate_v3_svg(
         f'<!-- payload_sha256:{payload_hash} -->\n'
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 {total_h}" width="1160" height="{total_h}" role="img">\n'
         '  <title>arvedo/nate-base-v3 — Live 10-Pillar Composition Progress</title>\n'
-        f"{_svg_defs()}\n"
+        f"{_svg_defs(total_h)}\n"
         f"  {body}\n"
         "</svg>\n"
     )
@@ -580,6 +591,7 @@ def render_librememo_svg(
 
     payload_for_hash = {
         "kind": "librememo_v2",
+        "render_v": 2,
         "active_target_b": round(float(active_target_b), 4),
         "specialist_b": round(float(specialist_b), 4),
         "nate_base_b": round(float(nate_base_b), 4),
@@ -601,12 +613,13 @@ def render_librememo_svg(
     row_h = 34.0
     sub_y = macro_y + len(metrics["categories"]) * row_h + 36.0
     strip_y = sub_y + 78.0
-    footer_y = strip_y + 74.0
+    footer_y = strip_y + 88.0
     total_h = int(round(footer_y + 46.0))
 
     els: List[str] = [
-        f'<rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.5"/>',
-        '<rect x="1.0" y="1.0" width="1158.0" height="6.0" rx="3.0" fill="#06840D"/>',
+        f'<rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0" fill="#FFFFFF"/>',
+        '<rect x="1.0" y="1.0" width="1158.0" height="7.0" fill="#06840D" clip-path="url(#card_clip)"/>',
+        f'<rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0" fill="none" stroke="#E5E7EB" stroke-width="1.5"/>',
         f'<text x="36.0" y="44.0" font-family="{_FONT_SANS}" font-size="22" font-weight="700" fill="#111827" text-anchor="start">LibreMemo V2 — Dataset Composition &amp; Pretraining Progress</text>',
         f'<text x="36.0" y="68.0" font-family="{_FONT_SANS}" font-size="13" font-weight="400" fill="#50596C" text-anchor="start">Needed vs. Collected vs. Ratio-Balanced Usable across Specialist &amp; Nate Base streams</text>',
     ]
@@ -651,11 +664,11 @@ def render_librememo_svg(
         els.append(f'<rect x="{sx:.1f}" y="{sub_y + 10.0:.1f}" width="{sw:.1f}" height="52.0" rx="10.0" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>')
         els.append(
             f'<text x="{sx + 14.0:.1f}" y="{sub_y + 29.0:.1f}" font-family="{_FONT_SANS}" '
-            f'font-size="12" font-weight="600" fill="#111827" text-anchor="start">{_esc(stitle)}</text>'
+            f'font-size="11.5" font-weight="600" fill="#111827" text-anchor="start">{_esc(stitle)}</text>'
         )
         els.append(
             f'<text x="{sx + sw - 14.0:.1f}" y="{sub_y + 29.0:.1f}" font-family="{_FONT_MONO}" '
-            f'font-size="11.5" font-weight="600" fill="#374151" text-anchor="end">{_esc(sval)}</text>'
+            f'font-size="11" font-weight="600" fill="#374151" text-anchor="end">{_esc(sval)}</text>'
         )
         els.append(f'<rect x="{sx + 14.0:.1f}" y="{sub_y + 40.0:.1f}" width="{sw - 28.0:.1f}" height="10.0" rx="5.0" fill="{_COLOR_TRACK}"/>')
         fw = max(6.0 if sfrac > 0 else 0.0, min(1.0, sfrac) * (sw - 28.0))
@@ -663,11 +676,11 @@ def render_librememo_svg(
             els.append(f'<rect x="{sx + 14.0:.1f}" y="{sub_y + 40.0:.1f}" width="{fw:.1f}" height="10.0" rx="5.0" fill="{scol}"/>')
         if badge:
             els.append(
-                f'<rect x="{sx + 225.0:.1f}" y="{sub_y + 16.0:.1f}" width="136.0" height="17.0" rx="8.5" '
+                f'<rect x="{sx + 220.0:.1f}" y="{sub_y + 16.0:.1f}" width="138.0" height="17.0" rx="8.5" '
                 f'fill="{_COLOR_BOTTLENECK_BG}" stroke="{_COLOR_BOTTLENECK_BORDER}" stroke-width="0.8"/>'
             )
             els.append(
-                f'<text x="{sx + 293.0:.1f}" y="{sub_y + 28.0:.1f}" font-family="{_FONT_SANS}" '
+                f'<text x="{sx + 289.0:.1f}" y="{sub_y + 28.0:.1f}" font-family="{_FONT_SANS}" '
                 f'font-size="9.5" font-weight="700" fill="{_COLOR_BOTTLENECK_TEXT}" text-anchor="middle">{_esc(badge)}</text>'
             )
 
@@ -675,12 +688,24 @@ def render_librememo_svg(
     packed_pct = min(100.0, max(0.0, 100.0 * packed_b / max(1e-6, active_target_b)))
     trained_pct = min(100.0, max(0.0, 100.0 * trained_b / max(1e-6, active_target_b)))
     strip_cards = [
-        ("Packed Batches Ready", f"{packed_b:.2f}B / {active_target_b:.1f}B ({packed_pct:.1f}%)", packed_pct / 100.0, "#0F766E"),
-        ("Pretraining (1.8B)", f"{trained_b:.2f}B / {active_target_b:.1f}B ({trained_pct:.1f}%) · 30B + exp. post-train -> 60B/90B", trained_pct / 100.0, _COLOR_GREEN),
+        (
+            "Packed Batches Ready",
+            f"{packed_b:.2f}B / {active_target_b:.1f}B ({packed_pct:.1f}%)",
+            "1B real tokens per verified rolling batch",
+            packed_pct / 100.0,
+            "#0F766E",
+        ),
+        (
+            "Pretraining (1.8B)",
+            f"{trained_b:.2f}B / {active_target_b:.1f}B ({trained_pct:.1f}%)",
+            "Roadmap: 30B -> small exp. post-training -> 60B / 90B",
+            trained_pct / 100.0,
+            _COLOR_GREEN,
+        ),
     ]
-    for i, (ptitle, pval, pfrac, pcol) in enumerate(strip_cards):
+    for i, (ptitle, pval, psub, pfrac, pcol) in enumerate(strip_cards):
         px = 36.0 + i * (sw + sgap)
-        els.append(f'<rect x="{px:.1f}" y="{strip_y:.1f}" width="{sw:.1f}" height="56.0" rx="10.0" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1"/>')
+        els.append(f'<rect x="{px:.1f}" y="{strip_y:.1f}" width="{sw:.1f}" height="70.0" rx="10.0" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1"/>')
         els.append(
             f'<text x="{px + 14.0:.1f}" y="{strip_y + 20.0:.1f}" font-family="{_FONT_SANS}" '
             f'font-size="12" font-weight="600" fill="#111827" text-anchor="start">{_esc(ptitle)}</text>'
@@ -689,10 +714,14 @@ def render_librememo_svg(
             f'<text x="{px + sw - 14.0:.1f}" y="{strip_y + 20.0:.1f}" font-family="{_FONT_MONO}" '
             f'font-size="11" font-weight="600" fill="{pcol}" text-anchor="end">{_esc(pval)}</text>'
         )
-        els.append(f'<rect x="{px + 14.0:.1f}" y="{strip_y + 33.0:.1f}" width="{sw - 28.0:.1f}" height="11.0" rx="5.5" fill="{_COLOR_TRACK}"/>')
+        els.append(f'<rect x="{px + 14.0:.1f}" y="{strip_y + 31.0:.1f}" width="{sw - 28.0:.1f}" height="11.0" rx="5.5" fill="{_COLOR_TRACK}"/>')
         fw = max(6.0 if pfrac > 0 else 0.0, min(1.0, pfrac) * (sw - 28.0))
         if fw > 0.0:
-            els.append(f'<rect x="{px + 14.0:.1f}" y="{strip_y + 33.0:.1f}" width="{fw:.1f}" height="11.0" rx="5.5" fill="{pcol}"/>')
+            els.append(f'<rect x="{px + 14.0:.1f}" y="{strip_y + 31.0:.1f}" width="{fw:.1f}" height="11.0" rx="5.5" fill="{pcol}"/>')
+        els.append(
+            f'<text x="{px + 14.0:.1f}" y="{strip_y + 58.0:.1f}" font-family="{_FONT_SANS}" '
+            f'font-size="10.5" font-weight="400" fill="#50596C" text-anchor="start">{_esc(psub)}</text>'
+        )
 
     _render_footer_legend(els, y=footer_y, cli_cta="Run: librememo-contribute | librememo-enrich")
 
@@ -702,7 +731,7 @@ def render_librememo_svg(
         f'<!-- payload_sha256:{payload_hash} -->\n'
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 {total_h}" width="1160" height="{total_h}" role="img">\n'
         '  <title>LibreMemo V2 — Composition &amp; Pretraining Progress</title>\n'
-        f"{_svg_defs()}\n"
+        f"{_svg_defs(total_h)}\n"
         f"  {body}\n"
         "</svg>\n"
     )

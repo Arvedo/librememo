@@ -101,6 +101,11 @@ def test_render_svgs_valid_xml_styling_and_hash_gate(tmp_path: Path):
     assert "#1 Bottleneck" in svg1
     assert "5B [Active]" in svg1
     assert "nate-contribute" in svg1
+    assert 'clipPath id="card_clip"' in svg1
+    assert 'clip-path="url(#card_clip)"' in svg1
+    assert 'height="6.0" rx="3.0" fill="#06840D"' not in svg1
+    assert "0.125B / 5B Phase 1" in svg1
+    assert "0.125B / 0.60B (20.8%)" in svg1
     assert extract_payload_sha256(svg1) == extract_payload_sha256(svg2)
 
     out_svg = tmp_path / "progress_nate_v3.svg"
@@ -139,3 +144,61 @@ def test_render_svgs_valid_xml_styling_and_hash_gate(tmp_path: Path):
     assert "+0.36B Next" in lm_svg
     assert "#7C3AED" in lm_svg
     assert "#1 Sub-Stream Bottleneck" in lm_svg
+    assert 'clipPath id="card_clip"' in lm_svg
+    assert 'clip-path="url(#card_clip)"' in lm_svg
+    assert 'height="6.0" rx="3.0" fill="#06840D"' not in lm_svg
+
+
+def test_render_distribution_and_ecosystem_pipeline_updates():
+    from scripts.update_progress import (
+        _render_training_data_distribution_svg,
+        _strip_utc_lines,
+        _update_ecosystem_pipeline_svg,
+    )
+
+    stats = {
+        "clean_specialist_rows": 1000,
+        "clean_specialist_est_tokens_b": 2.5,
+        "specialist_shards": 10,
+        "source_packages_included": 3000,
+        "by_op": {"NATURAL": 600, "TITLE": 400},
+        "by_language": {"en": 700, "de": 300},
+    }
+    dist1 = _render_training_data_distribution_svg(
+        stats,
+        fallback_rows=1000,
+        fallback_tok_b=2.5,
+        fallback_shards=10,
+        fallback_pkgs=3000,
+        stats_updated="2026-12-12 18:31 UTC",
+    )
+    dist2 = _render_training_data_distribution_svg(
+        stats,
+        fallback_rows=1000,
+        fallback_tok_b=2.5,
+        fallback_shards=10,
+        fallback_pkgs=3000,
+        stats_updated="2026-12-12 23:59 UTC",
+    )
+    assert ET.fromstring(dist1).tag.endswith("svg")
+    assert "Public Clean Specialist Split — 1,000 Rows across 2 Languages" in dist1
+    assert "NATURAL" in dist1 and "TITLE" in dist1
+    assert _strip_utc_lines(dist1) == _strip_utc_lines(dist2)
+
+    eco_path = REPO_ROOT / "docs" / "assets" / "ecosystem_pipeline.svg"
+    updated_eco = _update_ecosystem_pipeline_svg(
+        eco_path.read_text(encoding="utf-8"),
+        nate_v2_b=4.20,
+        v2_shards=188,
+        packed_batches=8,
+        v3_shards=5,
+        v3_tokens_b=0.13,
+        spec_b=5.53,
+        spec_rows=2695111,
+        spec_shards=18,
+        packed_b=8.00,
+        trained_b=6.29,
+    )
+    assert ET.fromstring(updated_eco).tag.endswith("svg")
+    assert "Pretraining: 6.29B / 10B preview" in updated_eco
+    assert "50B target · 5 shards (0.13B)" in updated_eco

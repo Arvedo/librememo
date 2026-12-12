@@ -20,6 +20,7 @@ from huggingface_hub import HfApi, hf_hub_download
 try:
     from scripts.render_progress_svg import (
         NATE_V3_RECOMMENDED_50B_SHARES,
+        _fmt_b,
         render_librememo_svg,
         render_nate_v3_svg,
         write_svg_if_changed,
@@ -27,6 +28,7 @@ try:
 except ImportError:  # pragma: no cover - direct `python scripts/update_progress.py` execution
     from render_progress_svg import (
         NATE_V3_RECOMMENDED_50B_SHARES,
+        _fmt_b,
         render_librememo_svg,
         render_nate_v3_svg,
         write_svg_if_changed,
@@ -312,10 +314,142 @@ def _fetch_nate_v3_stats(api: HfApi, *, fallback_shards: int) -> Dict[str, Any]:
 
 
 def _strip_utc_lines(text: str) -> str:
-    """Normalize UTC timestamps out of PROGRESS.md / status SVG for churn-free comparisons."""
+    """Normalize UTC timestamps out of PROGRESS.md / status SVGs for churn-free comparisons."""
     text = re.sub(r"^Updated:\s+.*$", "Updated: <UTC>", text, flags=re.MULTILINE)
     text = re.sub(r"updated \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC", "updated <UTC>", text)
+    text = re.sub(r"Live DATASET_STATS\.json \(\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC\)", "Live DATASET_STATS.json (<UTC>)", text)
     return text
+
+
+def _render_training_data_distribution_svg(
+    train_stats: Dict[str, Any],
+    *,
+    fallback_rows: int,
+    fallback_tok_b: float,
+    fallback_shards: int,
+    fallback_pkgs: int,
+    stats_updated: str,
+) -> str:
+    """Render the 28-language and operation-breakdown SVG (`docs/assets/training_data_distribution.svg`)."""
+    rows_n = int(train_stats.get("clean_specialist_rows") or fallback_rows)
+    tok_b = float(train_stats.get("clean_specialist_est_tokens_b") or fallback_tok_b)
+    shards_n = int(train_stats.get("specialist_shards") or fallback_shards)
+    pkgs_n = int(train_stats.get("source_packages_included") or fallback_pkgs)
+
+    by_op_raw = train_stats.get("by_op") if isinstance(train_stats.get("by_op"), dict) else {}
+    by_lang_raw = train_stats.get("by_language") if isinstance(train_stats.get("by_language"), dict) else {}
+
+    op_items = sorted(((str(k), int(v or 0)) for k, v in by_op_raw.items() if int(v or 0) > 0), key=lambda kv: (-kv[1], kv[0]))[:8]
+    lang_items = sorted(((str(k), int(v or 0)) for k, v in by_lang_raw.items() if int(v or 0) > 0), key=lambda kv: (-kv[1], kv[0]))[:28]
+    langs_n = len(lang_items) or 28
+
+    op_denom = max(1, rows_n or sum(v for _, v in op_items))
+    op_max = max((v for _, v in op_items), default=1)
+    op_palette = ["#06840D", "#0F766E", "#0369A1", "#B45309", "#374151", "#4B5563", "#64748B", "#9CA3AF"]
+
+    els = [
+        '<rect x="1.0" y="1.0" width="1198.0" height="538.0" rx="16.0" fill="#FFFFFF" stroke="none" stroke-width="1"/>',
+        '<rect x="1.0" y="1.0" width="1198.0" height="7.0" fill="#06840D" clip-path="url(#card_clip)"/>',
+        '<rect x="1.0" y="1.0" width="1198.0" height="538.0" rx="16.0" fill="none" stroke="#E5E7EB" stroke-width="1.5"/>',
+        f'<text x="36.0" y="44.0" font-family="{_FONT_SANS}" font-size="20.5" font-weight="700" fill="#111827" text-anchor="start">Public Clean Specialist Split — {rows_n:,} Rows across {langs_n} Languages</text>',
+        f'<text x="36.0" y="68.0" font-family="{_FONT_SANS}" font-size="13" font-weight="400" fill="#50596C" text-anchor="start">Live DATASET_STATS.json ({_esc(stats_updated)}): {tok_b:.2f}B est. tokens · {shards_n} Zstd Parquet shards · {pkgs_n:,} packages</text>',
+        '<rect x="1013.6" y="24.0" width="150.4" height="26.0" rx="13.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>',
+        f'<text x="1088.8" y="41.0" font-family="{_FONT_MONO}" font-size="11.5" font-weight="600" fill="#374151" text-anchor="middle">{tok_b:.2f}B est. tokens</text>',
+        '<line x1="36.0" y1="84.0" x2="1164.0" y2="84.0" stroke="#E5E7EB" stroke-width="1"/>',
+        '<rect x="36.0" y="104.0" width="510.0" height="408.0" rx="12.0" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.2"/>',
+        f'<text x="54.0" y="130.0" font-family="{_FONT_SANS}" font-size="14" font-weight="700" fill="#111827" text-anchor="start">Operations Breakdown (expected_op_kind)</text>',
+    ]
+
+    for idx, (op_name, cnt) in enumerate(op_items):
+        by = 156.0 + idx * 38.0
+        ty = by + 11.0
+        bw = max(4.0, 210.0 * (cnt / op_max))
+        col = op_palette[idx % len(op_palette)]
+        pct = 100.0 * cnt / op_denom
+        els.extend([
+            f'<text x="54.0" y="{ty:.1f}" font-family="{_FONT_MONO}" font-size="11.5" font-weight="600" fill="#111827" text-anchor="start">{_esc(op_name)}</text>',
+            f'<rect x="206.0" y="{by:.1f}" width="210.0" height="14.0" rx="5.0" fill="#E5E7EB" stroke="none" stroke-width="1"/>',
+            f'<rect x="206.0" y="{by:.1f}" width="{bw:.1f}" height="14.0" rx="5.0" fill="{col}" stroke="none" stroke-width="1"/>',
+            f'<text x="528.0" y="{ty:.1f}" font-family="{_FONT_SANS}" font-size="11.5" font-weight="600" fill="#374151" text-anchor="end">{cnt:,} ({pct:.1f}%)</text>',
+        ])
+
+    titles_cnt = int(by_op_raw.get("TITLE") or 0)
+    memory_cnt = max(0, op_denom - titles_cnt)
+    mem_pct = 100.0 * memory_cnt / op_denom
+    tit_pct = 100.0 * titles_cnt / op_denom
+    mem_w = 474.0 * (memory_cnt / op_denom)
+    tit_w = max(0.0, 474.0 - mem_w)
+    els.extend([
+        f'<text x="54.0" y="472.0" font-family="{_FONT_SANS}" font-size="12" font-weight="600" fill="#111827" text-anchor="start">Task Mix: Memory {memory_cnt:,} ({mem_pct:.1f}%) · Titles {titles_cnt:,} ({tit_pct:.1f}%)</text>',
+        f'<rect x="54.0" y="482.0" width="{mem_w:.1f}" height="12.0" fill="#06840D" clip-path="url(#v08_mix_clip)"/>',
+        f'<rect x="{54.0 + mem_w:.1f}" y="482.0" width="{tit_w:.1f}" height="12.0" fill="#B45309" clip-path="url(#v08_mix_clip)"/>',
+        '<rect x="566.0" y="104.0" width="598.0" height="408.0" rx="12.0" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.2"/>',
+        f'<text x="584.0" y="130.0" font-family="{_FONT_SANS}" font-size="14" font-weight="700" fill="#111827" text-anchor="start">All {langs_n} Languages Ranked by Clean Row Count</text>',
+    ])
+
+    lang_max = max((v for _, v in lang_items), default=1)
+    for idx, (lang_code, cnt) in enumerate(lang_items):
+        col_idx = 0 if idx < 14 else 1
+        row_idx = idx if idx < 14 else idx - 14
+        lx = 584.0 if col_idx == 0 else 872.0
+        bx = 616.0 if col_idx == 0 else 904.0
+        vx = 856.0 if col_idx == 0 else 1144.0
+        by = 152.0 + row_idx * 25.0
+        ty = by + 9.0
+        bw = max(4.0, 176.0 * (cnt / lang_max))
+        lcol = "#06840D" if idx < 6 else "#0F766E"
+        cnt_lbl = f"{cnt / 1000.0:.1f}k" if cnt >= 1000 else f"{cnt:,}"
+        els.extend([
+            f'<text x="{lx:.1f}" y="{ty:.1f}" font-family="{_FONT_MONO}" font-size="12" font-weight="700" fill="#111827" text-anchor="start">{_esc(lang_code)}</text>',
+            f'<rect x="{bx:.1f}" y="{by:.1f}" width="176.0" height="11.0" rx="4.0" fill="#E5E7EB" stroke="none" stroke-width="1"/>',
+            f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="11.0" rx="4.0" fill="{lcol}" stroke="none" stroke-width="1"/>',
+            f'<text x="{vx:.1f}" y="{ty:.1f}" font-family="{_FONT_SANS}" font-size="11.5" font-weight="600" fill="#50596C" text-anchor="end">{_esc(cnt_lbl)}</text>',
+        ])
+
+    body = "\n  ".join(els)
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="1200" height="540" role="img">\n'
+        '  <title>Clean Specialist Split — Operations &amp; 28-Language Distribution</title>\n'
+        '  <defs>'
+        '<clipPath id="card_clip"><rect x="1.0" y="1.0" width="1198.0" height="538.0" rx="16.0"/></clipPath>'
+        '<clipPath id="v08_mix_clip"><rect x="54.0" y="482.0" width="474.0" height="12.0" rx="6.0"/></clipPath>'
+        '</defs>\n'
+        f'  {body}\n'
+        '</svg>\n'
+    )
+
+
+def _update_ecosystem_pipeline_svg(
+    svg_text: str,
+    *,
+    nate_v2_b: float,
+    v2_shards: int,
+    packed_batches: int,
+    v3_shards: int,
+    v3_tokens_b: float,
+    spec_b: float,
+    spec_rows: int,
+    spec_shards: int,
+    packed_b: float,
+    trained_b: float,
+) -> str:
+    """Refresh live token, shard, row, and batch counters inside `docs/assets/ecosystem_pipeline.svg`."""
+    v3_line = f"50B target · {v3_shards} shards ({v3_tokens_b:.2f}B)" if v3_shards > 0 else "50B target · Phase 1 active"
+    replacements = {
+        ("304.0", "326.0"): f"{nate_v2_b:.2f}B est. tokens · {v2_shards} shards",
+        ("304.0", "343.0"): f"Used in rolling B01–B{packed_batches:02d} batches",
+        ("304.0", "414.0"): v3_line,
+        ("596.0", "192.0"): f"{spec_b:.2f}B est. clean specialist",
+        ("596.0", "209.0"): f"{spec_rows:,} rows · {spec_shards} Zstd shards",
+        ("596.0", "226.0"): f"Rolling: {packed_b:.2f}B packed (B01–B{packed_batches:02d})",
+        ("888.0", "192.0"): f"Pretraining: {trained_b:.2f}B / 10B preview",
+    }
+    out = svg_text
+    for (x, y), new_val in replacements.items():
+        pat = re.compile(rf'(<text\s+x="{re.escape(x)}"\s+y="{re.escape(y)}"[^>]*>)(.*?)(</text>)')
+        out = pat.sub(lambda m, v=new_val: f"{m.group(1)}{_esc(v)}{m.group(3)}", out, count=1)
+    return out
 
 
 def main() -> int:
@@ -388,7 +522,7 @@ def main() -> int:
     v3_tokens_b = float(v3_stats["total_tokens_b"])
     v3_rows = int(v3_stats["total_rows"])
     v3_pools_label = f"{v3_admitted_pools} admitted pools" if v3_admitted_pools > 0 else "10-pillar mixture"
-    v3_shards_label = f"{v3_shards} shards · {v3_tokens_b:.2f}B" if v3_shards > 0 else "Phase 1"
+    v3_shards_label = f"{v3_shards} shards · {_fmt_b(v3_tokens_b)}" if v3_shards > 0 else "Phase 1"
 
     judge_eval = _fetch_json(NATE_JUDGE_REPO, "EVAL_REPORT_V4.json", repo_type="model")
     judge_prof = _fetch_json(NATE_JUDGE_REPO, "INFERENCE_PROFILE_5313_R2.json", repo_type="model")
@@ -517,6 +651,18 @@ def main() -> int:
         total_rows=v3_rows,
         admitted_pools=v3_total_pools,
     )
+    dist_svg = (
+        _render_training_data_distribution_svg(
+            train_stats,
+            fallback_rows=clean_spec_rows,
+            fallback_tok_b=clean_spec_tokens_b,
+            fallback_shards=clean_spec_shards,
+            fallback_pkgs=clean_spec_pkgs,
+            stats_updated=stats_updated,
+        )
+        if train_stats.get("by_op") and train_stats.get("by_language")
+        else ""
+    )
     if not args.dry_run:
         assets_dir = REPO_ROOT / "docs" / "assets"
         assets_dir.mkdir(parents=True, exist_ok=True)
@@ -530,6 +676,30 @@ def main() -> int:
         overview_fp = assets_dir / "status_overview.svg"
         if not overview_fp.is_file() or _strip_utc_lines(overview_fp.read_text(encoding="utf-8")) != _strip_utc_lines(svg_txt):
             overview_fp.write_text(svg_txt, encoding="utf-8", newline="\n")
+
+        if dist_svg:
+            dist_fp = assets_dir / "training_data_distribution.svg"
+            if not dist_fp.is_file() or _strip_utc_lines(dist_fp.read_text(encoding="utf-8")) != _strip_utc_lines(dist_svg):
+                dist_fp.write_text(dist_svg, encoding="utf-8", newline="\n")
+
+        eco_fp = assets_dir / "ecosystem_pipeline.svg"
+        if eco_fp.is_file():
+            eco_old = eco_fp.read_text(encoding="utf-8")
+            eco_new = _update_ecosystem_pipeline_svg(
+                eco_old,
+                nate_v2_b=nate_tokens_b,
+                v2_shards=v2_shards,
+                packed_batches=packed_batches,
+                v3_shards=v3_shards,
+                v3_tokens_b=v3_tokens_b,
+                spec_b=clean_spec_tokens_b,
+                spec_rows=clean_spec_rows,
+                spec_shards=clean_spec_shards,
+                packed_b=packed_tokens_b,
+                trained_b=trained_tokens_b,
+            )
+            if eco_new != eco_old:
+                eco_fp.write_text(eco_new, encoding="utf-8", newline="\n")
 
     mode_tag = "PROGRESS DRY-RUN OK" if args.dry_run else "PROGRESS OK"
     print(

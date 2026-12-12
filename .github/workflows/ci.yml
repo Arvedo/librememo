@@ -6,6 +6,9 @@ on:
     paths-ignore:
       - "PROGRESS.md"
       - "docs/assets/status_overview.svg"
+      - "docs/assets/progress_*.svg"
+      - "docs/assets/ecosystem_pipeline.svg"
+      - "docs/assets/training_data_distribution.svg"
   pull_request:
 
 jobs:
