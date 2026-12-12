@@ -10,6 +10,7 @@ import pytest
 
 torch = pytest.importorskip("torch")
 nn = torch.nn
+pytest.importorskip("safetensors")
 
 from librememo import nate_judge as nj
 
