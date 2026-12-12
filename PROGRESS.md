@@ -9,7 +9,7 @@ Live snapshot of our dataset generation and pretraining progress for our experim
 - **Synthetic factory:** 5.68B est. tokens across 6,984 merged packages (3 contributors).
 - **Wave-8B enrichment (`enrichment_needed/units/`):** 0 / 120 units merged (0 / 30,000 rows, 0 contributors).
 
-Updated: 2026-12-12 18:00 UTC
+Updated: 2026-12-12 18:11 UTC
 
 | Stream | Current Volume | Progress | Link |
 | :--- | :---: | :--- | :--- |
