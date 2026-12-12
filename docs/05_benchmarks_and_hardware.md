@@ -85,7 +85,7 @@ Measured across `vLLM`, `llama.cpp`, and `SGLang` with 8-bit KV cache and uncapp
 
 ## 6. Quality Judge Throughput (`arvedo/nate-judge` `4.21B` SM_120 NVFP4, RTX 5060 Ti 16 GB)
 
-Measured on `5,313` frozen evaluation docs (`5,944,803` tokens, `INFERENCE_PROFILE_5313_R2.json`) and live `allenai_pes2o` Phase 1 curation:
+Measured on `5,313` frozen evaluation docs (`5,944,803` tokens) and live `allenai_pes2o` Phase 1 curation:
 
 | Profile / Workload | Wall `tok/s` | Throughput / Day | Peak VRAM | Accuracy (`rho_all` / `pass_acc`) |
 |---|---:|---:|---:|---|

@@ -524,10 +524,12 @@ def main() -> int:
     v3_pools_label = f"{v3_admitted_pools} admitted pools" if v3_admitted_pools > 0 else "10-pillar mixture"
     v3_shards_label = f"{v3_shards} shards · {_fmt_b(v3_tokens_b)}" if v3_shards > 0 else "Phase 1"
 
-    judge_eval = _fetch_json(NATE_JUDGE_REPO, "EVAL_REPORT_V4.json", repo_type="model")
-    judge_prof = _fetch_json(NATE_JUDGE_REPO, "INFERENCE_PROFILE_5313_R2.json", repo_type="model")
+    judge_eval = (
+        _fetch_json(NATE_JUDGE_REPO, "reports/EVAL_REPORT_V4.json", repo_type="model")
+        or _fetch_json(NATE_JUDGE_REPO, "EVAL_REPORT_V4.json", repo_type="model")
+    )
     judge_rho = float(((judge_eval.get("gates") or {}).get("gate1_overall") or {}).get("rho") or 0.8224)
-    judge_compile_tok_s = float((((judge_prof.get("profiles") or {}).get("compile")) or {}).get("wall_tok_per_sec") or 11273.4)
+    judge_compile_tok_s = float(judge_eval.get("compile_tok_per_sec") or 11273.4)
 
     default_teacher_status = "`v2-clean-b4` (`b4-dpo`) teacher + `arvedo/nate-judge` (`v4.0-r2` NVFP4) live"
     raw_teacher_status = str(train_stats.get("teacher_status") or "").strip()
