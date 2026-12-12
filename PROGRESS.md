@@ -30,6 +30,6 @@ Updated: 2026-12-12 18:11 UTC
 1. **Phase 1 — Teacher `v2-clean-b4` (`b4-dpo`) & Quality Judge v4 (`arvedo/nate-judge`) live (current):** `v2-clean-b4` (`b4-dpo`) is released across NVFP4, GGUF, and MLX-4bit (~93.9% live `standard` factory acceptance) alongside the Apache-2.0 `arvedo/nate-judge` (`pplx-decider-flash-v1.3` 4.21B SM_120 NVFP4, Round 2 `rho=0.8224`, `compile` `11,273.4 tok/s`).
 2. **Phase 2 — Full-scale community generation & `nate-base-v3` curation:** Scale synthetic generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `v2-clean-b4` and community Wave-8B enrichment (`librememo-enrich`), while [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) curates [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) (25 admitted pools, `50B` target, plus eventual V2 consolidation).
 3. **Phase 3 — 10B-token architecture preview:** Publish a first public preview checkpoint of `LibreMemo_1.8B_E312.7M-642.0M` (`DDPLQwen4ExpForCausalLM`) once pretraining passes 10 billion tokens.
-4. **Phase 4 — 30B-token pretraining & post-training:** Finish the full 30B-token pretraining run, then post-training (Chunk-Level GRPO).
+4. **Phase 4 — 30B milestone, experimental post-training & 60B / 90B scaling:** Reach 30B pretraining tokens, run a small experimental post-training pass to evaluate the prototype, and then continue scaling pretraining on to 60B and 90B tokens.
 
 ![LibreMemo V2 Ecosystem & Data Flow](docs/assets/ecosystem_pipeline.svg)

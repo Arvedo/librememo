@@ -37,8 +37,8 @@ Keeping a multi-billion-parameter dense model resident in VRAM solely for backgr
    Scaling synthetic trace collection on [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `librememo-contribute` and Wave-8B blind-chat enrichment (`librememo-enrich`), while [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) builds out [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) (`50B` target across its 10-pillar commercial open-license mixture) and prepares `nate-base-v2` consolidation.
 3. **Phase 3 — 10B-token public architecture preview:**
    Pretraining runs in rolling 1B-token batches (`batch_01`–`batch_08` packed = 8.00B real tokens; see [PROGRESS.md](PROGRESS.md) for current trained token counters). Once training passes 10B tokens, we plan to publish a first public preview checkpoint of LibreMemo 1.8B.
-4. **Phase 4 — 30B-token pretraining & post-training:**
-   Complete the 30B-token pretraining run, follow up with post-training (Chunk-Level GRPO), and publish honest evaluations.
+4. **Phase 4 — 30B milestone, experimental post-training & 60B / 90B scaling:**
+   Reach 30B pretraining tokens, run a small experimental post-training pass with honest evaluations, and then continue scaling pretraining on to 60B and 90B tokens.
 
 Check [PROGRESS.md](PROGRESS.md) for live counters refreshed from Hugging Face, or browse [`docs/README.md`](docs/README.md) for architecture notes, Stage 1/2 reports, LibreChat wire formats, and hardware benchmarks.
 
