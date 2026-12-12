@@ -26,17 +26,17 @@ jobs:
 
       - name: Commit updated progress if changed
         run: |
-          if ! git diff --quiet PROGRESS.md docs/assets/status_overview.svg; then
+          if ! git diff --quiet PROGRESS.md docs/assets/status_overview.svg docs/assets/progress_nate_v3.svg docs/assets/progress_librememo.svg; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add PROGRESS.md docs/assets/status_overview.svg
+            git add PROGRESS.md docs/assets/status_overview.svg docs/assets/progress_*.svg
             git commit -m "chore(progress): refresh PROGRESS.md dataset counters"
             if ! git push; then
               git fetch origin main
               git reset --hard origin/main
               python scripts/update_progress.py
-              if ! git diff --quiet PROGRESS.md docs/assets/status_overview.svg; then
-                git add PROGRESS.md docs/assets/status_overview.svg
+              if ! git diff --quiet PROGRESS.md docs/assets/status_overview.svg docs/assets/progress_nate_v3.svg docs/assets/progress_librememo.svg; then
+                git add PROGRESS.md docs/assets/status_overview.svg docs/assets/progress_*.svg
                 git commit -m "chore(progress): refresh PROGRESS.md dataset counters"
                 git push
               fi

@@ -1194,7 +1194,7 @@ def _run_package(
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    """CLI entry point for `librememo-contribute` (and `librememo-contribute enrich` alias)."""
+    """CLI entry point for `librememo-contribute` (and `enrich` / `nate` subcommands)."""
     raw_argv = list(sys.argv[1:] if argv is None else argv)
     if raw_argv and raw_argv[0] == "enrich":
         try:
@@ -1202,6 +1202,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         except ImportError:
             from librememo_enricher import main as enricher_main  # type: ignore[no-redef]
         return enricher_main(raw_argv[1:])
+    if raw_argv and raw_argv[0] == "nate":
+        from librememo.nate_worker import main as nate_main
+
+        return nate_main(raw_argv[1:])
 
     ap = argparse.ArgumentParser(description="LibreMemo V2 Distributed Contributor Worker")
     ap.add_argument("--repo", type=str, default=DEFAULT_REPO)

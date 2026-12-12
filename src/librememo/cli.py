@@ -569,10 +569,169 @@ def _format_enrich_launch_commands(ep: EnrichHardwareProfile) -> str:
     )
 
 
+@dataclass
+class NateHardwareProfile:
+    os_name: str
+    arch: str
+    gpu_name: str
+    vram_gb: float
+    compute_cap: str
+    ram_gb: float
+    is_jetson: bool
+    is_apple_silicon: bool
+    profile: str
+    backend: str
+    compute_dtype: str
+    model_repo: str
+    static_weights_gb: float
+    max_pack_tokens: int
+    docker_image: str
+    notes: str
+
+
+def recommend_nate_profile(
+    *,
+    gpu_name: str,
+    vram_gb: float,
+    compute_cap: str,
+    ram_gb: float,
+    is_jetson: bool = False,
+    is_apple_silicon: bool = False,
+    os_name: Optional[str] = None,
+    arch: Optional[str] = None,
+    live_backend_info: Optional[dict] = None,
+) -> NateHardwareProfile:
+    """Map detected hardware to the optimal `arvedo/nate-judge` backend (`nate-contribute`)."""
+    os_s = os_name or platform.system()
+    arch_s = arch or platform.machine()
+    judge_repo = "arvedo/nate-judge"
+    cc_maj, cc_min = 0, 0
+    if compute_cap and "." in compute_cap:
+        try:
+            p0, p1 = compute_cap.split(".", 1)
+            cc_maj, cc_min = int(p0), int(p1)
+        except ValueError:
+            cc_maj, cc_min = 0, 0
+    sm = cc_maj * 10 + cc_min
+
+    if live_backend_info and live_backend_info.get("backend"):
+        b = str(live_backend_info["backend"])
+        return NateHardwareProfile(
+            os_name=os_s,
+            arch=arch_s,
+            gpu_name=str(live_backend_info.get("device_name") or gpu_name or "CPU"),
+            vram_gb=float(live_backend_info.get("vram_gb") or vram_gb),
+            compute_cap=str(live_backend_info.get("compute_cap") or compute_cap or ("Metal" if is_apple_silicon else "")),
+            ram_gb=ram_gb,
+            is_jetson=is_jetson,
+            is_apple_silicon=is_apple_silicon,
+            profile=f"nate_{b}",
+            backend=b,
+            compute_dtype=str(live_backend_info.get("compute_dtype") or "float32"),
+            model_repo=judge_repo,
+            static_weights_gb=float(live_backend_info.get("static_weights_gb") or 3.29),
+            max_pack_tokens=int(live_backend_info.get("max_pack_tokens") or 4096),
+            docker_image="ghcr.io/arvedo/librememo-vllm:latest" if not is_apple_silicon and b != "cpu_fp32" else "",
+            notes=f"Auto-selected via librememo.nate_judge.detect_optimal_backend() -> {b}.",
+        )
+
+    if is_apple_silicon:
+        if ram_gb >= 16.0:
+            return NateHardwareProfile(
+                os_name=os_s, arch=arch_s, gpu_name=gpu_name or "Apple Silicon",
+                vram_gb=ram_gb, compute_cap="Metal", ram_gb=ram_gb,
+                is_jetson=False, is_apple_silicon=True,
+                profile="nate_mps_fp16", backend="mps_fp16", compute_dtype="float16",
+                model_repo=judge_repo, static_weights_gb=8.41, max_pack_tokens=4096,
+                docker_image="",
+                notes="Apple Silicon downloads the single 3.29 GB NVFP4 file and casts E4M3FN scales -> FP16 on CPU before MPS.",
+            )
+        return NateHardwareProfile(
+            os_name=os_s, arch=arch_s, gpu_name=gpu_name or "Apple Silicon",
+            vram_gb=ram_gb, compute_cap="Metal", ram_gb=ram_gb,
+            is_jetson=False, is_apple_silicon=True,
+            profile="nate_colab", backend="cpu_fp32", compute_dtype="float32",
+            model_repo=judge_repo, static_weights_gb=15.6, max_pack_tokens=2048,
+            docker_image="",
+            notes="< 16 GB unified RAM: use notebooks/Nate_V3_Colab_Contributor.ipynb on Google Colab T4/L4/A100.",
+        )
+
+    if sm >= 100 and vram_gb >= 10.0:
+        return NateHardwareProfile(
+            os_name=os_s, arch=arch_s, gpu_name=gpu_name, vram_gb=vram_gb, compute_cap=compute_cap, ram_gb=ram_gb,
+            is_jetson=is_jetson, is_apple_silicon=False,
+            profile="nate_nvfp4_sm120", backend="nvfp4_sm120", compute_dtype="bfloat16",
+            model_repo=judge_repo, static_weights_gb=3.29, max_pack_tokens=24576,
+            docker_image="ghcr.io/arvedo/librememo-vllm:latest",
+            notes="Blackwell runs native CUTLASS W4A4 NVFP4 (3.29 GB) + FLA + varlen_attn.",
+        )
+
+    if sm in (89, 90) and vram_gb >= 10.0:
+        return NateHardwareProfile(
+            os_name=os_s, arch=arch_s, gpu_name=gpu_name, vram_gb=vram_gb, compute_cap=compute_cap, ram_gb=ram_gb,
+            is_jetson=is_jetson, is_apple_silicon=False,
+            profile="nate_fp8_w8a8", backend="fp8_w8a8", compute_dtype="bfloat16",
+            model_repo=judge_repo, static_weights_gb=4.85, max_pack_tokens=24576 if vram_gb >= 15.0 else 12288,
+            docker_image="ghcr.io/arvedo/librememo-vllm:latest",
+            notes="Ada/Hopper dequants the 3.29 GB NVFP4 weights -> dynamic FP8 (4.85 GB) via torch._scaled_mm.",
+        )
+
+    if sm >= 80 and vram_gb >= 15.5:
+        return NateHardwareProfile(
+            os_name=os_s, arch=arch_s, gpu_name=gpu_name, vram_gb=vram_gb, compute_cap=compute_cap, ram_gb=ram_gb,
+            is_jetson=is_jetson, is_apple_silicon=False,
+            profile="nate_bf16_dequant", backend="bf16_dequant", compute_dtype="bfloat16",
+            model_repo=judge_repo, static_weights_gb=8.41, max_pack_tokens=24576 if vram_gb >= 30.0 else 16384,
+            docker_image="ghcr.io/arvedo/librememo-vllm:latest",
+            notes="Ampere (>= 16 GB) sequentially dequants NVFP4 -> BF16 (8.41 GB) with FLA + varlen_attn.",
+        )
+
+    if sm >= 70 and vram_gb >= 8.0:
+        return NateHardwareProfile(
+            os_name=os_s, arch=arch_s, gpu_name=gpu_name, vram_gb=vram_gb, compute_cap=compute_cap, ram_gb=ram_gb,
+            is_jetson=is_jetson, is_apple_silicon=False,
+            profile="nate_w4a16_streaming", backend="w4a16_streaming",
+            compute_dtype="bfloat16" if sm >= 80 else "float16",
+            model_repo=judge_repo, static_weights_gb=3.29, max_pack_tokens=8192 if vram_gb >= 14.0 else 4096,
+            docker_image="ghcr.io/arvedo/librememo-vllm:latest",
+            notes="Turing/12 GB keeps packed W4A16 weights in VRAM (3.29 GB) and dequants layer-by-layer on-the-fly.",
+        )
+
+    return NateHardwareProfile(
+        os_name=os_s, arch=arch_s, gpu_name=gpu_name or "None", vram_gb=vram_gb, compute_cap=compute_cap, ram_gb=ram_gb,
+        is_jetson=is_jetson, is_apple_silicon=False,
+        profile="nate_cpu_or_colab", backend="cpu_fp32", compute_dtype="float32",
+        model_repo=judge_repo, static_weights_gb=15.6, max_pack_tokens=2048,
+        docker_image="",
+        notes="No >= 8 GB GPU detected locally. Open notebooks/Nate_V3_Colab_Contributor.ipynb on Google Colab (T4/L4/A100).",
+    )
+
+
+def _format_nate_launch_commands(np_prof: NateHardwareProfile) -> str:
+    if np_prof.profile in ("nate_cpu_or_colab", "nate_colab"):
+        return (
+            "Recommended — 1-Click Google Colab (T4 / L4 / A100):\n"
+            "  notebooks/Nate_V3_Colab_Contributor.ipynb\n\n"
+            "Local Dry-Run (Inspect #1 Bottleneck without GPU):\n"
+            "  nate-contribute --dry-run"
+        )
+    lines = [
+        "1-Command Nate-V3 Curation (no local server required; auto-downloads 3.29 GB arvedo/nate-judge):",
+        f"  HF_TOKEN=hf_... nate-contribute --backend {np_prof.backend} --max-pack-tokens {np_prof.max_pack_tokens} --contributor-name \"Your Name\"",
+    ]
+    if np_prof.docker_image:
+        lines.extend([
+            "",
+            "Or via Docker:",
+            f"  docker run -d --restart unless-stopped --gpus all -e MODE=nate -e HF_TOKEN=hf_... -e CONTRIBUTOR_NAME=\"Your Name\" -v librememo_cache:/cache {np_prof.docker_image}",
+        ])
+    return "\n".join(lines)
+
+
 def detect_hw_main(argv: Optional[list[str]] = None) -> int:
     """CLI entry point for `librememo-detect-hw`."""
     ap = argparse.ArgumentParser(description="Detect local hardware & print optimal LibreMemo V2 contributor setup.")
-    ap.add_argument("--mode", choices=["teacher", "enrich", "both"], default="both", help="Show Teacher, Wave-8B Enricher, or both recommendations")
+    ap.add_argument("--mode", choices=["teacher", "enrich", "nate", "both", "all"], default="both", help="Show Teacher, Enricher, Nate-V3, both, or all recommendations")
     ap.add_argument("--json", action="store_true", help="Print machine-readable JSON output")
     ap.add_argument(
         "--mock-gpu",
@@ -590,6 +749,7 @@ def detect_hw_main(argv: Optional[list[str]] = None) -> int:
         ram_gb = float(parts[3]) if len(parts) > 3 else 64.0
         hp = recommend_profile(gpu_name=g_name, vram_gb=vram_gb, compute_cap=cc, ram_gb=ram_gb)
         ep = recommend_enrich_profile(gpu_name=g_name, vram_gb=vram_gb, compute_cap=cc, ram_gb=ram_gb)
+        np_prof = recommend_nate_profile(gpu_name=g_name, vram_gb=vram_gb, compute_cap=cc, ram_gb=ram_gb)
     else:
         hp = detect_hardware()
         ep = recommend_enrich_profile(
@@ -602,19 +762,44 @@ def detect_hw_main(argv: Optional[list[str]] = None) -> int:
             os_name=hp.os_name,
             arch=hp.arch,
         )
+        live_nate: Optional[dict] = None
+        try:
+            from librememo.nate_judge import detect_optimal_backend
+
+            live_nate = detect_optimal_backend()
+        except Exception:
+            live_nate = None
+        np_prof = recommend_nate_profile(
+            gpu_name=hp.gpu_name,
+            vram_gb=hp.vram_gb,
+            compute_cap=hp.compute_cap,
+            ram_gb=hp.ram_gb,
+            is_jetson=hp.is_jetson,
+            is_apple_silicon=hp.is_apple_silicon,
+            os_name=hp.os_name,
+            arch=hp.arch,
+            live_backend_info=live_nate,
+        )
 
     if args.json:
         if args.mode == "teacher":
             print(json.dumps(asdict(hp), indent=2))
         elif args.mode == "enrich":
             print(json.dumps(asdict(ep), indent=2))
+        elif args.mode == "nate":
+            print(json.dumps(asdict(np_prof), indent=2))
+        elif args.mode == "all":
+            payload = dict(asdict(hp))
+            payload["enrich"] = asdict(ep)
+            payload["nate"] = asdict(np_prof)
+            print(json.dumps(payload, indent=2))
         else:
             payload = dict(asdict(hp))
             payload["enrich"] = asdict(ep)
             print(json.dumps(payload, indent=2))
         return 0
 
-    if args.mode in ("teacher", "both"):
+    if args.mode in ("teacher", "both", "all"):
         print("=== LibreMemo V2 Hardware Recommendation (Teacher: librememo-contribute) ===")
         print(f"OS / Arch      : {hp.os_name} ({hp.arch})")
         print(f"GPU            : {hp.gpu_name or 'None'} ({hp.vram_gb:.1f} GB VRAM, CC={hp.compute_cap or 'N/A'})")
@@ -628,12 +813,12 @@ def detect_hw_main(argv: Optional[list[str]] = None) -> int:
         print()
         print(_format_launch_commands(hp))
 
-    if args.mode == "both":
+    if args.mode in ("both", "all"):
         print()
         print("=" * 72)
         print()
 
-    if args.mode in ("enrich", "both"):
+    if args.mode in ("enrich", "both", "all"):
         print("=== LibreMemo V2 Hardware Recommendation (Wave-8B Enricher: librememo-enrich) ===")
         print(f"OS / Arch      : {ep.os_name} ({ep.arch})")
         print(f"GPU            : {ep.gpu_name or 'None'} ({ep.vram_gb:.1f} GB VRAM, CC={ep.compute_cap or 'N/A'})")
@@ -647,6 +832,23 @@ def detect_hw_main(argv: Optional[list[str]] = None) -> int:
         print(f"Notes          : {ep.notes}")
         print()
         print(_format_enrich_launch_commands(ep))
+
+    if args.mode == "all":
+        print()
+        print("=" * 72)
+        print()
+
+    if args.mode in ("nate", "all"):
+        print("=== Nate-V3 Base Corpus Curation (Quality Judge: nate-contribute) ===")
+        print(f"OS / Arch      : {np_prof.os_name} ({np_prof.arch})")
+        print(f"GPU            : {np_prof.gpu_name or 'None'} ({np_prof.vram_gb:.1f} GB VRAM, CC={np_prof.compute_cap or 'N/A'})")
+        print(f"System RAM     : {np_prof.ram_gb:.1f} GB")
+        print(f"Backend        : {np_prof.backend} (dtype={np_prof.compute_dtype}, ~{np_prof.static_weights_gb:.2f} GB VRAM)")
+        print(f"Model          : {np_prof.model_repo} (single 3.29 GB NVFP4 download)")
+        print(f"Pack Budget    : --max-pack-tokens {np_prof.max_pack_tokens}")
+        print(f"Notes          : {np_prof.notes}")
+        print()
+        print(_format_nate_launch_commands(np_prof))
     return 0
 
 

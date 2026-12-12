@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh Hugging Face dataset & training counters in PROGRESS.md and docs/assets/status_overview.svg.
+"""Refresh Hugging Face dataset & training counters in PROGRESS.md and progress SVG assets.
 
 Uses only public Hugging Face metadata (no token required) and leaves README.md untouched.
 """
@@ -10,11 +10,27 @@ import argparse
 import html
 import json
 import re
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Tuple
 
 from huggingface_hub import HfApi, hf_hub_download
+
+try:
+    from scripts.render_progress_svg import (
+        NATE_V3_RECOMMENDED_50B_SHARES,
+        render_librememo_svg,
+        render_nate_v3_svg,
+        write_svg_if_changed,
+    )
+except ImportError:  # pragma: no cover - direct `python scripts/update_progress.py` execution
+    from render_progress_svg import (
+        NATE_V3_RECOMMENDED_50B_SHARES,
+        render_librememo_svg,
+        render_nate_v3_svg,
+        write_svg_if_changed,
+    )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FACTORY_REPO = "arvedo/librememo-v2-synth-factory"
@@ -192,6 +208,116 @@ def _render_status_overview_svg(
     )
 
 
+_LEGACY_GROUP_MAP: Dict[str, str] = {
+    "en_sci_edu": "en_stem_sci_edu",
+    "code": "code_polyglot",
+    "de_prose": "eu_major_prose",
+    "zh_prose": "global_multi_prose",
+    "reasoning_chat": "reasoning_cot_tools",
+    "multi_prose": "global_multi_prose",
+}
+
+
+def _map_group_to_pillar(group_name: str) -> str:
+    g = str(group_name or "").strip()
+    valid = {k for k, _, _ in NATE_V3_RECOMMENDED_50B_SHARES}
+    if g in valid:
+        return g
+    return _LEGACY_GROUP_MAP.get(g, "en_general_web_books")
+
+
+def _fetch_datasets_server_json(endpoint: str, repo_id: str) -> Dict[str, Any]:
+    url = f"https://datasets-server.huggingface.co/{endpoint}?dataset={repo_id}&config=default&split=train"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "librememo-progress-cron/1.0"})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return {}
+
+
+def _fetch_nate_v3_stats(api: HfApi, *, fallback_shards: int) -> Dict[str, Any]:
+    """Read live `arvedo/nate-base-v3` counters via `CORPUS_STATS.json` or HF metadata fallback."""
+    pillar_keys = [k for k, _, _ in NATE_V3_RECOMMENDED_50B_SHARES]
+    by_pillar_b: Dict[str, float] = {k: 0.0 for k in pillar_keys}
+
+    stats = _fetch_json(NATE_V3_REPO, "CORPUS_STATS.json")
+    if isinstance(stats, dict) and (stats.get("by_pillar") or stats.get("by_pillar_b")):
+        raw_map = stats.get("by_pillar_b") or stats.get("by_pillar") or {}
+        is_billions = "by_pillar_b" in stats
+        for raw_k, raw_v in raw_map.items():
+            pk = _map_group_to_pillar(raw_k)
+            val = float(raw_v or 0.0)
+            by_pillar_b[pk] = by_pillar_b.get(pk, 0.0) + (val if is_billions else val / 1e9)
+        return {
+            "total_tokens_b": sum(by_pillar_b.values()),
+            "total_rows": int(stats.get("total_rows") or 0),
+            "total_shards": int(stats.get("total_shards") or fallback_shards),
+            "by_pillar_b": by_pillar_b,
+            "active_target_b": float(stats.get("active_target_b") or 5.0),
+            "source": "CORPUS_STATS.json",
+        }
+
+    # Metadata fallback (no parquet download): datasets-server /size + /statistics, or repo tree bytes
+    size_obj = _fetch_datasets_server_json("size", NATE_V3_REPO)
+    size_root = size_obj.get("size") or {}
+    ds_size = size_root.get("dataset") or size_root.get("config") or size_root.get("split") or {}
+    total_rows = int(ds_size.get("num_rows") or 0)
+    total_bytes = int(ds_size.get("num_bytes_original_files") or 0)
+
+    stat_obj = _fetch_datasets_server_json("statistics", NATE_V3_REPO)
+    est_mean = 0.0
+    group_freqs: Dict[str, int] = {}
+    for col in stat_obj.get("statistics") or []:
+        cname = col.get("column_name")
+        cstats = col.get("column_statistics") or {}
+        if cname == "est_tokens":
+            est_mean = float(cstats.get("mean") or 0.0)
+        elif cname == "group":
+            freqs = cstats.get("frequencies") or {}
+            if isinstance(freqs, dict):
+                group_freqs = {str(k): int(v) for k, v in freqs.items() if int(v or 0) > 0}
+
+    if total_rows > 0 and est_mean > 0.0:
+        total_tokens_b = (total_rows * est_mean) / 1e9
+    else:
+        if total_bytes <= 0:
+            try:
+                total_bytes = sum(
+                    int(getattr(f, "size", 0) or 0)
+                    for f in api.list_repo_tree(NATE_V3_REPO, repo_type="dataset", path_in_repo="data", recursive=True)
+                    if str(getattr(f, "path", "")).endswith(".parquet")
+                )
+            except Exception:
+                total_bytes = 0
+        # Empirical zstd-6 parquet ratio (~0.946 tokens/byte on train-00000..00004)
+        total_tokens_b = (total_bytes * 0.94558) / 1e9
+
+    if group_freqs:
+        freq_sum = max(1, sum(group_freqs.values()))
+        for grp_name, cnt in group_freqs.items():
+            pk = _map_group_to_pillar(grp_name)
+            by_pillar_b[pk] += total_tokens_b * (cnt / freq_sum)
+    elif total_tokens_b > 0.0:
+        by_pillar_b["en_stem_sci_edu"] = total_tokens_b
+
+    return {
+        "total_tokens_b": sum(by_pillar_b.values()),
+        "total_rows": total_rows,
+        "total_shards": fallback_shards,
+        "by_pillar_b": by_pillar_b,
+        "active_target_b": 5.0,
+        "source": "hf_metadata_fallback",
+    }
+
+
+def _strip_utc_lines(text: str) -> str:
+    """Normalize UTC timestamps out of PROGRESS.md / status SVG for churn-free comparisons."""
+    text = re.sub(r"^Updated:\s+.*$", "Updated: <UTC>", text, flags=re.MULTILINE)
+    text = re.sub(r"updated \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC", "updated <UTC>", text)
+    return text
+
+
 def main() -> int:
     """Fetch live HF metadata across LibreMemo public repos and rewrite `PROGRESS.md` and `docs/assets/status_overview.svg`."""
     ap = argparse.ArgumentParser(description="Refresh live HF dataset & training counters in PROGRESS.md")
@@ -257,8 +383,12 @@ def main() -> int:
         if isinstance(v3_pools_dict, dict)
         else 0
     )
+    v3_total_pools = len(v3_pools_dict) if isinstance(v3_pools_dict, dict) else 83
+    v3_stats = _fetch_nate_v3_stats(api, fallback_shards=v3_shards)
+    v3_tokens_b = float(v3_stats["total_tokens_b"])
+    v3_rows = int(v3_stats["total_rows"])
     v3_pools_label = f"{v3_admitted_pools} admitted pools" if v3_admitted_pools > 0 else "10-pillar mixture"
-    v3_shards_label = f"{v3_shards} shards" if v3_shards > 0 else "Phase 1"
+    v3_shards_label = f"{v3_shards} shards · {v3_tokens_b:.2f}B" if v3_shards > 0 else "Phase 1"
 
     judge_eval = _fetch_json(NATE_JUDGE_REPO, "EVAL_REPORT_V4.json", repo_type="model")
     judge_prof = _fetch_json(NATE_JUDGE_REPO, "INFERENCE_PROFILE_5313_R2.json", repo_type="model")
@@ -322,6 +452,10 @@ def main() -> int:
         "",
         "![LibreMemo V2 — Experimental Overview & Live Progress](docs/assets/status_overview.svg)",
         "",
+        "![LibreMemo V2 — Needed vs. Collected vs. Usable Progress](docs/assets/progress_librememo.svg)",
+        "",
+        "![arvedo/nate-base-v3 — 10-Pillar Composition Progress](docs/assets/progress_nate_v3.svg)",
+        "",
         f"- **Pretraining (LibreMemo 1.8B):** {trained_tokens_b:.2f}B / {preview_target_b:.1f}B tokens toward the public architecture preview ({full_target_b:.0f}B full pretraining run).",
         f"- **Packed batches (`batch_01..batch_{packed_batches:02d}`):** {packed_tokens_b:.2f}B real tokens ready.",
         f"- **Synthetic factory:** {factory_tokens / 1e9:.2f}B est. tokens across {factory_pkgs:,} merged packages ({contrib_label}).",
@@ -364,17 +498,45 @@ def main() -> int:
         langs_n=clean_spec_langs,
         stats_updated=stats_updated,
     )
+    librememo_svg = render_librememo_svg(
+        specialist_b=clean_spec_tokens_b,
+        nate_base_b=nate_tokens_b,
+        factory_b=factory_tokens / 1e9,
+        enr_units_merged=enr_units_merged,
+        enr_total_units=enr_total_units,
+        packed_b=packed_tokens_b,
+        trained_b=trained_tokens_b,
+        active_target_b=preview_target_b,
+        updated_utc=now_utc,
+    )
+    nate_v3_svg = render_nate_v3_svg(
+        collected_by_pillar=v3_stats["by_pillar_b"],
+        active_target_b=float(v3_stats["active_target_b"]),
+        updated_utc=now_utc,
+        total_shards=int(v3_stats["total_shards"]),
+        total_rows=v3_rows,
+        admitted_pools=v3_total_pools,
+    )
     if not args.dry_run:
-        (REPO_ROOT / "PROGRESS.md").write_text(progress_md, encoding="utf-8", newline="\n")
         assets_dir = REPO_ROOT / "docs" / "assets"
         assets_dir.mkdir(parents=True, exist_ok=True)
-        (assets_dir / "status_overview.svg").write_text(svg_txt, encoding="utf-8", newline="\n")
+        write_svg_if_changed(assets_dir / "progress_librememo.svg", librememo_svg)
+        write_svg_if_changed(assets_dir / "progress_nate_v3.svg", nate_v3_svg)
+
+        progress_fp = REPO_ROOT / "PROGRESS.md"
+        if not progress_fp.is_file() or _strip_utc_lines(progress_fp.read_text(encoding="utf-8")) != _strip_utc_lines(progress_md):
+            progress_fp.write_text(progress_md, encoding="utf-8", newline="\n")
+
+        overview_fp = assets_dir / "status_overview.svg"
+        if not overview_fp.is_file() or _strip_utc_lines(overview_fp.read_text(encoding="utf-8")) != _strip_utc_lines(svg_txt):
+            overview_fp.write_text(svg_txt, encoding="utf-8", newline="\n")
 
     mode_tag = "PROGRESS DRY-RUN OK" if args.dry_run else "PROGRESS OK"
     print(
         f"[{mode_tag}] factory={factory_tokens/1e9:.3f}B ({factory_pkgs} pkgs), "
         f"enrich={enr_units_merged}/{enr_total_units} units ({enr_rows_accepted} rows, raw_q={enr_raw_rows}, est={enr_est_tokens}), "
-        f"packed={packed_tokens_b:.2f}B, trained={trained_tokens_b:.2f}B, v2_shards={v2_shards}, v3_shards={v3_shards}"
+        f"packed={packed_tokens_b:.2f}B, trained={trained_tokens_b:.2f}B, v2_shards={v2_shards}, "
+        f"v3_shards={v3_shards} ({v3_tokens_b:.3f}B via {v3_stats['source']})"
     )
     return 0
 

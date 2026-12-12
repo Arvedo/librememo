@@ -13,6 +13,8 @@ We want to be clear about what this is: it is our **first attempt** at training 
 
 ![LibreMemo V2 — Experimental Overview & Live Progress](docs/assets/status_overview.svg)
 
+![LibreMemo V2 — Needed vs. Collected vs. Usable Progress](docs/assets/progress_librememo.svg)
+
 To teach that small student model, we fine-tuned an open 30B teacher (`Hy-Memory-30B-A3B-LibreChat` `v2-clean-b4` / `b4-dpo`) and set up a distributed Hugging Face data factory so anyone who wants to help can pitch in—either by running the teacher on a 16 GB+ GPU, Apple Silicon Mac, Jetson, or Google Colab, or by enriching blind no-op chats with Apache-2.0 `Qwen4-35B-A3B` or MIT `DeepSeek-V4.1-Flash` (even with no GPU via OpenRouter). Accepted contributions flow directly into our rolling pretraining batches toward a public 10B-token preview and a planned 30B-token run. Live numbers are always updated in [PROGRESS.md](PROGRESS.md).
 
 ---
@@ -48,7 +50,7 @@ Check [PROGRESS.md](PROGRESS.md) for live counters refreshed from Hugging Face, 
 
 ![How to Contribute — Start in Minutes](docs/assets/contribute_quickstart.svg)
 
-**[AI Agent Skill](skills/librememo-contributor/SKILL.md)** · **[Step-by-Step Setup Guides](docs/CONTRIBUTOR_GUIDES.md)** · **[Open Teacher Colab Notebook](https://colab.research.google.com/drive/1UnmHDdJRdnqjrP828QTZ43qGpd-hEYM4)** · **[Open Enricher Colab Notebook](https://colab.research.google.com/github/Arvedo/librememo/blob/main/notebooks/LibreMemo_V2_Colab_Enricher.ipynb)**
+**[AI Agent Skill](skills/librememo-contributor/SKILL.md)** · **[Step-by-Step Setup Guides](docs/CONTRIBUTOR_GUIDES.md)** · **[Open Teacher Colab Notebook](https://colab.research.google.com/drive/1UnmHDdJRdnqjrP828QTZ43qGpd-hEYM4)** · **[Open Enricher Colab Notebook](https://colab.research.google.com/github/Arvedo/librememo/blob/main/notebooks/LibreMemo_V2_Colab_Enricher.ipynb)** · **[Open Nate-V3 Colab Notebook](https://colab.research.google.com/github/Arvedo/librememo/blob/main/notebooks/Nate_V3_Colab_Contributor.ipynb)**
 
 Every trace or enriched batch that passes automated checks is merged into [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) and credited in `CONTRIBUTORS.md` (pass `--contributor-name "Your Name"` or `-e CONTRIBUTOR_NAME="Your Name"`, or credit goes to `@your_hf_username`).
 
@@ -84,6 +86,16 @@ Real-world chats rarely ask to delete or overwrite older memories on their own. 
 | **Apple Silicon (≥ 48 GB unified RAM)** | `HF_TOKEN=hf_... MODE=enrich CONTRIBUTOR_NAME="Your Name" bash scripts/mac_m4_contribute.sh` | Serves `mlx-community/Qwen4-35B-A3B-4bit-text` (`--max-tokens 24576`) or `unsloth/Qwen4-35B-A3B-GGUF` (`-c 40960` / `65536`). |
 | **Google Colab (G4 / H100 / A100 / CPU)** | [Open Enricher Colab Notebook](https://colab.research.google.com/github/Arvedo/librememo/blob/main/notebooks/LibreMemo_V2_Colab_Enricher.ipynb) | Runs vLLM FP8 on G4/H100/A100 80 GB, NVFP4-PLE on A100 40 GB, or OpenRouter on CPU/T4/L4 runtimes. |
 | **OpenRouter (optional paid API — zero GPU, < 32 GB GPU / < 48 GB Mac)** | `HF_TOKEN=hf_... OPENROUTER_API_KEY=sk-or-... librememo-enrich --backend openrouter --max-usd 5.0 --contributor-name "Your Name"` | Optional paid API fallback using `qwen/qwen4-35b-a3b` (about USD 0.35–0.55 per 1,000 chats) or `--model deepseek/deepseek-v4.1-flash-1017` (about USD 0.65–1.00 per 1,000 chats). Automatically sets `enforce_distillable_text: true`. |
+
+### Way 3 — Curate `arvedo/nate-base-v3` with `arvedo/nate-judge` (`nate-contribute`)
+
+Help curate our 10-pillar, strictly unrestricted commercial open-license base corpus ([`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3)) using the `4.21B` [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) (`3.29 GB` download). `nate-contribute` automatically detects your hardware backend (`nvfp4_sm120`, `fp8_w8a8`, `bf16_dequant`, `w4a16_streaming`, or `mps_fp16`), picks the `#1 Bottleneck` pillar, streams allowlisted shards, and opens a verified PR:
+
+```bash
+HF_TOKEN=hf_... nate-contribute --contributor-name "Your Name"
+```
+
+![arvedo/nate-base-v3 — 10-Pillar Composition Progress](docs/assets/progress_nate_v3.svg)
 
 Detailed instructions for every platform are in [`docs/CONTRIBUTOR_GUIDES.md`](docs/CONTRIBUTOR_GUIDES.md) (see also [`CONTRIBUTING.md`](CONTRIBUTING.md)).
 

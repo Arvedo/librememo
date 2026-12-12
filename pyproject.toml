@@ -59,6 +59,7 @@ Issues = "https://github.com/Arvedo/librememo/issues"
 librememo-contribute = "librememo.worker:main"
 librememo-enrich = "librememo.enricher:main"
 librememo-detect-hw = "librememo.cli:detect_hw_main"
+nate-contribute = "librememo.nate_worker:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

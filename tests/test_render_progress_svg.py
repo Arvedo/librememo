@@ -1,0 +1,141 @@
+"""Unit tests for pure-stdlib SVG progress graphics and 4-segment checkpoint math."""
+
+from __future__ import annotations
+
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scripts.render_progress_svg import (
+    LIBREMEMO_10B_MACRO_SHARES,
+    NATE_V3_RECOMMENDED_50B_SHARES,
+    compute_composition_metrics,
+    extract_payload_sha256,
+    render_librememo_svg,
+    render_nate_v3_svg,
+    write_svg_if_changed,
+)
+
+
+def test_composition_metrics_nate_v3_phase1_bottleneck_and_invariants():
+    collected = {k: 0.0 for k, _, _ in NATE_V3_RECOMMENDED_50B_SHARES}
+    collected["en_stem_sci_edu"] = 0.125  # 125M out of 600M (20.83% of 5B target)
+
+    m = compute_composition_metrics(NATE_V3_RECOMMENDED_50B_SHARES, collected, total_target=5.0)
+
+    assert pytest.approx(m["total_collected"], abs=1e-9) == 0.125
+    assert pytest.approx(m["usable_ckpt_total"], abs=1e-9) == 0.125
+    assert pytest.approx(m["ckpt_fill_pct"], abs=1e-6) == 2.5
+    assert pytest.approx(m["balanced_now"], abs=1e-9) == 0.0
+    assert pytest.approx(m["balanced_pct"], abs=1e-9) == 0.0
+    # Tied at 0.0% across 9 empty pillars -> tie-break by largest weight (18% en_general_web_books)
+    assert m["bottleneck_key"] == "en_general_web_books"
+
+    for cat in m["categories"]:
+        assert pytest.approx(cat["balanced"] + cat["banked"] + cat["needed"], abs=1e-9) == cat["target"]
+        assert pytest.approx(cat["balanced"] + cat["banked"], abs=1e-9) == cat["usable_ckpt"]
+        assert pytest.approx(cat["usable_ckpt"] + cat["overflow"], abs=1e-9) == cat["collected"]
+
+
+def test_composition_metrics_librememo_10b_overflow_and_balanced_mix():
+    collected = {"specialist": 5.53, "nate_base": 4.20}
+    m = compute_composition_metrics(LIBREMEMO_10B_MACRO_SHARES, collected, total_target=10.0)
+
+    # Targets: specialist=6.16B, nate_base=3.84B
+    by_k = {c["key"]: c for c in m["categories"]}
+    assert pytest.approx(by_k["specialist"]["target"], abs=1e-6) == 6.16
+    assert pytest.approx(by_k["nate_base"]["target"], abs=1e-6) == 3.84
+    assert pytest.approx(by_k["nate_base"]["overflow"], abs=1e-6) == 0.36
+    assert pytest.approx(by_k["specialist"]["overflow"], abs=1e-6) == 0.0
+
+    # Min fill ratio = 5.53 / 6.16 = 0.897727... -> B_now = 8.97727B (89.77%)
+    expected_b_now = 10.0 * (5.53 / 6.16)
+    assert pytest.approx(m["balanced_now"], abs=1e-5) == expected_b_now
+    assert pytest.approx(m["usable_ckpt_total"], abs=1e-6) == 5.53 + 3.84
+    assert m["bottleneck_key"] == "specialist"
+    assert m["balanced_pct"] <= m["ckpt_fill_pct"] <= m["raw_fill_pct"]
+
+
+def test_composition_metrics_full_saturation_and_multi_checkpoint():
+    weights = {"a": 0.6, "b": 0.4}
+    for total_t in (50.0, 100.0, 250.0):
+        m = compute_composition_metrics(weights, {"a": total_t * 0.7, "b": total_t * 0.5}, total_target=total_t)
+        assert pytest.approx(m["balanced_now"], abs=1e-6) == total_t
+        assert pytest.approx(m["balanced_pct"], abs=1e-6) == 100.0
+        assert pytest.approx(m["ckpt_fill_pct"], abs=1e-6) == 100.0
+        assert pytest.approx(m["banked_total"], abs=1e-6) == 0.0
+        assert pytest.approx(m["overflow_total"], abs=1e-6) == total_t * 0.2
+
+
+def test_render_svgs_valid_xml_styling_and_hash_gate(tmp_path: Path):
+    collected_v3 = {k: 0.0 for k, _, _ in NATE_V3_RECOMMENDED_50B_SHARES}
+    collected_v3["en_stem_sci_edu"] = 0.125
+    svg1 = render_nate_v3_svg(
+        collected_by_pillar=collected_v3,
+        active_target_b=5.0,
+        updated_utc="2026-12-12 18:00 UTC",
+        total_shards=5,
+        total_rows=137174,
+        admitted_pools=83,
+    )
+    svg2 = render_nate_v3_svg(
+        collected_by_pillar=collected_v3,
+        active_target_b=5.0,
+        updated_utc="2026-12-12 23:59 UTC",
+        total_shards=5,
+        total_rows=137174,
+        admitted_pools=83,
+    )
+
+    root = ET.fromstring(svg1)
+    assert root.tag.endswith("svg")
+    assert "#06840D" in svg1
+    assert "#E5E7EB" in svg1
+    assert "hatch_banked" in svg1
+    assert "#1 Bottleneck" in svg1
+    assert "5B [Active]" in svg1
+    assert "nate-contribute" in svg1
+    assert extract_payload_sha256(svg1) == extract_payload_sha256(svg2)
+
+    out_svg = tmp_path / "progress_nate_v3.svg"
+    assert write_svg_if_changed(out_svg, svg1) is True
+    # Timestamp-only update must be skipped
+    assert write_svg_if_changed(out_svg, svg2) is False
+    assert "2026-12-12 18:00 UTC" in out_svg.read_text(encoding="utf-8")
+
+    # Numeric change triggers rewrite
+    collected_v3["code_polyglot"] = 0.25
+    svg3 = render_nate_v3_svg(
+        collected_by_pillar=collected_v3,
+        active_target_b=5.0,
+        updated_utc="2026-12-12 23:59 UTC",
+        total_shards=6,
+        total_rows=150000,
+        admitted_pools=83,
+    )
+    assert extract_payload_sha256(svg3) != extract_payload_sha256(svg1)
+    assert write_svg_if_changed(out_svg, svg3) is True
+
+    lm_svg = render_librememo_svg(
+        specialist_b=5.53,
+        nate_base_b=4.20,
+        factory_b=5.68,
+        enr_units_merged=0,
+        enr_total_units=120,
+        packed_b=8.00,
+        trained_b=5.89,
+        active_target_b=10.0,
+        updated_utc="2026-12-12 18:00 UTC",
+    )
+    lm_root = ET.fromstring(lm_svg)
+    assert lm_root.tag.endswith("svg")
+    assert "10B Preview [Active]" in lm_svg
+    assert "+0.36B Next" in lm_svg
+    assert "#7C3AED" in lm_svg
+    assert "#1 Sub-Stream Bottleneck" in lm_svg
