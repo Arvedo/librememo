@@ -270,6 +270,7 @@ def recommend_profile(
 
 
 def detect_hardware() -> HardwareProfile:
+    """Auto-detect local OS, RAM, Apple Silicon/Jetson/NVIDIA GPU and recommend a Teacher profile."""
     os_name = platform.system()
     arch = platform.machine()
     ram_gb = _detect_ram_gb()
@@ -569,6 +570,7 @@ def _format_enrich_launch_commands(ep: EnrichHardwareProfile) -> str:
 
 
 def detect_hw_main(argv: Optional[list[str]] = None) -> int:
+    """CLI entry point for `librememo-detect-hw`."""
     ap = argparse.ArgumentParser(description="Detect local hardware & print optimal LibreMemo V2 contributor setup.")
     ap.add_argument("--mode", choices=["teacher", "enrich", "both"], default="both", help="Show Teacher, Wave-8B Enricher, or both recommendations")
     ap.add_argument("--json", action="store_true", help="Print machine-readable JSON output")

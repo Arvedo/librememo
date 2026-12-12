@@ -449,6 +449,7 @@ def test_zero_brand_and_zero_unsupported_runtime_leaks():
         REPO_ROOT / "src" / "librememo" / "enricher.py",
         REPO_ROOT / "src" / "librememo" / "cli.py",
         REPO_ROOT / "src" / "librememo" / "worker.py",
+        REPO_ROOT / "src" / "librememo" / "protocol_v4.py",
         REPO_ROOT / "librememo_enricher.py",
         REPO_ROOT / "docker" / "entrypoint.sh",
         REPO_ROOT / "scripts" / "mac_m4_contribute.sh",

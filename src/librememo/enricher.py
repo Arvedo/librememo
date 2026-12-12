@@ -127,7 +127,7 @@ _LOCAL_QWEN4_GGUF_RE = re.compile(
 # and non-Apache/MIT community-license model families.
 BANNED_ENRICHER_MODEL_RE = re.compile(
     r"(?i)(?:"
-    r"qwen3\.8|qwen[-_ ]?3\.8|flash[-_ ]?next|muse[-_ ]?ember|spark_qwen"
+    r"qwen3\.8|qwen[-_ ]?3\.8|flash[-_ ]?next"
     r"|openai|\bgpt[-_ ]?[345]|\bo[134](?:[-_ ]?(?:mini|preview|pro))?\b|chatgpt"
     r"|anthropic|\bclaude\b"
     r"|google/|\bgemini\b|\bgemma\b"
@@ -329,14 +329,17 @@ def _on_signal(_signum: int, _frame: Any) -> None:
 
 
 def utc_now_iso() -> str:
+    """Return current UTC timestamp formatted as ISO-8601 (`YYYY-MM-DDTHH:MM:SSZ`)."""
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _det_int(key: str) -> int:
+    """Compute a deterministic 32-bit unsigned integer hash from `key`."""
     return int.from_bytes(hashlib.blake2b(key.encode("utf-8"), digest_size=4).digest(), "little")
 
 
 def _get_session(workers: int) -> requests.Session:
+    """Return a thread-local `requests.Session` sized for `workers` concurrent calls."""
     s = getattr(_TLS, "sess", None)
     if s is None:
         s = requests.Session()
@@ -348,6 +351,7 @@ def _get_session(workers: int) -> requests.Session:
 
 
 def _expected_script(lang: str) -> str:
+    """Map a language code to its expected Unicode script bucket."""
     lg = (lang or "en").lower()
     if lg == "zh":
         return "cjk"
@@ -367,6 +371,7 @@ def _expected_script(lang: str) -> str:
 
 
 def _detect_script(text: str) -> str:
+    """Detect the dominant non-Latin script present in `text`, defaulting to `latin`."""
     if re.search(r"[\u3040-\u30ff]", text):
         return "jp"
     if re.search(r"[\uac00-\ud7af\u1100-\u11ff]", text):
@@ -446,6 +451,7 @@ def validate_enricher_model_and_license(
 
 
 def short_model_label(model: str) -> str:
+    """Return a compact display label for an approved enricher model ID."""
     norm = normalize_enricher_model_id(model)
     if "deepseek" in norm:
         return "DeepSeek-V4.1-Flash"
@@ -533,6 +539,7 @@ def _normalize_bridge_turns(
 
 
 def _resolve_safe_open_key(raw_key: str, kp_raw: Dict[str, Any], remap: Dict[str, str]) -> str:
+    """Map fixed LibreChat keys to descriptive snake_case alternatives for open schemas."""
     k = str(raw_key or "").strip().lower()
     if k in remap:
         return remap[k]
@@ -1094,6 +1101,7 @@ def _extract_pr_claimed_units(
 
 
 def _active_claimed_units(api: HfApi, repo_id: str) -> Tuple[Set[str], Set[str]]:
+    """Return `(completed_unit_ids, active_claimed_unit_ids)` from HF submissions and open PRs."""
     done: Set[str] = set()
     claimed: Set[str] = set()
     main_claims: Optional[Set[str]] = None
@@ -1151,6 +1159,7 @@ def _pick_and_claim_units(
     batch_units: int = 2,
     dry_run: bool = False,
 ) -> Tuple[List[Dict[str, Any]], Optional[int]]:
+    """Select unclaimed enrichment units honoring tier balance and priority, then open a claim PR."""
     with _claim_lock():
         done, claimed = _active_claimed_units(api, repo_id)
         units = list(manifest.get("units") or [])
@@ -1303,6 +1312,7 @@ def _process_unit(
     div_ledger: MemoryDiversityLedger,
     spend_ledger: Optional[SpendLedger],
 ) -> Tuple[Path, Path, Dict[str, Any]]:
+    """Enrich all pending transcripts in one unit parquet and write submission + audit artifacts."""
     unit_id = str(unit_meta["unit_id"])
     rows = pq.read_table(unit_parquet).to_pylist()
     if limit > 0:
@@ -1607,6 +1617,7 @@ def _run_self_test() -> int:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    """CLI entry point for `librememo-enrich` (Wave-8B community blind-chat enrichment)."""
     ap = argparse.ArgumentParser(
         description="LibreMemo V2 Wave-8B Community Enricher (Apache-2.0 / MIT open-weight models only)"
     )

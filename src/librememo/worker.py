@@ -103,6 +103,7 @@ _TLS = threading.local()
 
 
 def _get_session(pool_size: int) -> requests.Session:
+    """Return a thread-local `requests.Session` sized for `pool_size` concurrent calls."""
     s = getattr(_TLS, "sess", None)
     if s is None:
         s = requests.Session()
@@ -114,6 +115,7 @@ def _get_session(pool_size: int) -> requests.Session:
 
 
 def _expected_script(lang: str) -> str:
+    """Map a language code to its expected Unicode script bucket."""
     lg = (lang or "en").lower()
     if lg == "zh":
         return "cjk"
@@ -133,6 +135,7 @@ def _expected_script(lang: str) -> str:
 
 
 def _detect_script(text: str) -> str:
+    """Detect the dominant non-Latin script present in `text`, defaulting to `latin`."""
     if re.search(r"[\u3040-\u30ff]", text):
         return "jp"
     if re.search(r"[\uac00-\ud7af\u1100-\u11ff]", text):
@@ -151,6 +154,7 @@ def _detect_script(text: str) -> str:
 
 
 def validate_response_row(job: Dict[str, Any], msg: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    """Validate a single teacher model response against schema, effort, key, and script gates."""
     raw_content = (msg.get("content") or "").strip()
     thought = (msg.get("reasoning") or msg.get("reasoning_content") or "").strip()
     parsed_tcs = list(msg.get("tool_calls") or [])
@@ -413,6 +417,7 @@ def _extract_pr_claimed_pkgs(api: HfApi, repo_id: str, pr_num: int, title: str, 
 
 
 def _active_claimed_pkgs(api: HfApi, repo_id: str) -> Tuple[Set[str], Set[str]]:
+    """Return `(completed_pkg_ids, active_claimed_pkg_ids)` from HF submissions and open PRs."""
     done: Set[str] = set()
     claimed: Set[str] = set()
     main_claims: Optional[Set[str]] = None
@@ -539,6 +544,7 @@ def _pick_and_claim_packages(
     focus_tier: str = "",
     dry_run: bool = False,
 ) -> Tuple[List[Dict[str, Any]], Optional[int]]:
+    """Select an unclaimed batch of request packages and open an atomic HF `[CLAIM]` PR."""
     with _claim_lock():
         done, claimed = _active_claimed_pkgs(api, repo_id)
         pkgs = list(manifest["packages"])
@@ -851,6 +857,7 @@ def _write_pkg_artifacts(
     batch_size: int = 1,
     pkg_span_s: Optional[float] = None,
 ) -> Tuple[Path, Path, Optional[Path], Dict[str, Any]]:
+    """Write accepted, rejected, and audit artifacts for one finished package."""
     pkg_meta = state["pkg_meta"]
     pkg_id = pkg_meta["pkg_id"]
     accepted = state["accepted"]
@@ -1187,6 +1194,7 @@ def _run_package(
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    """CLI entry point for `librememo-contribute` (and `librememo-contribute enrich` alias)."""
     raw_argv = list(sys.argv[1:] if argv is None else argv)
     if raw_argv and raw_argv[0] == "enrich":
         try:
@@ -1285,9 +1293,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         except Exception as exc:
             print(
                 f"\n[SERVER ERROR] Local inference server is NOT reachable at {models_url} ({exc}).\n"
-                "  librememo_worker.py requires a running local OpenAI-compatible server (llama-server or vllm serve).\n"
-                "  For 1-click Google Colab setup (auto-starts llama-server on L4/T4 or vLLM on A100/H100/G4),\n"
-                "  open notebooks/LibreMemo_V2_Colab_Worker.ipynb from https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory\n",
+                "  librememo-contribute (librememo_worker.py) requires a running local OpenAI-compatible server\n"
+                "  (llama-server, vllm serve, or mlx_lm.server). Run `librememo-detect-hw` for exact setup\n"
+                "  commands, see https://github.com/Arvedo/librememo, or open notebooks/LibreMemo_V2_Colab_Worker.ipynb.\n",
                 flush=True,
             )
             return 3

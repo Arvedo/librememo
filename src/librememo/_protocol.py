@@ -99,6 +99,7 @@ EXPLICIT_MEMORY_CUE_RE = re.compile(
 
 
 def estimate_memory_tokens(text: str) -> int:
+    """Approximate LibreChat token count for a single memory value string."""
     s = (text or "").strip()
     if not s:
         return 0
@@ -106,4 +107,5 @@ def estimate_memory_tokens(text: str) -> int:
 
 
 def has_explicit_memory_cue(text: str) -> bool:
+    """Return True if `text` contains an explicit 28-language remember/update/delete cue."""
     return bool(EXPLICIT_MEMORY_CUE_RE.search(str(text or "")))

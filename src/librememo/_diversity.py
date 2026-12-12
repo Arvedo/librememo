@@ -161,6 +161,7 @@ DOMAIN_CUSTOM_KEY_SETS: Tuple[Tuple[str, ...], ...] = (
 
 
 def pick_domain_custom_key_set(seed_key: str, rng_idx: Optional[int] = None) -> List[str]:
+    """Deterministically select a 7-key domain schema from `DOMAIN_CUSTOM_KEY_SETS`."""
     if rng_idx is None:
         h = int.from_bytes(hashlib.blake2b(seed_key.encode("utf-8"), digest_size=4).digest(), "little")
     else:
@@ -172,16 +173,19 @@ _NORM_STRIP_RE = re.compile(r"(?:\b\d{4}-\d{2}-\d{2}\b|\b\d+(?:[.,]\d+)?\b|[^\w\
 
 
 def normalize_memory_value_for_dedup(val: str) -> str:
+    """Lowercase and strip dates, numbers, and punctuation for near-duplicate hashing."""
     s = _NORM_STRIP_RE.sub(" ", str(val or "").lower())
     return " ".join(s.split())
 
 
 def value_blake2b(val: str) -> str:
+    """Return a 16-hex-char BLAKE2b digest of a normalized memory value."""
     norm = normalize_memory_value_for_dedup(val)
     return hashlib.blake2b(norm.encode("utf-8"), digest_size=8).hexdigest()
 
 
 def word_shingles(val: str) -> Set[Tuple[str, ...]]:
+    """Extract 4-gram or 5-gram word shingles from a normalized memory value."""
     words = normalize_memory_value_for_dedup(val).split()
     n = 4 if len(words) < 12 else 5
     if len(words) < n:
@@ -190,6 +194,7 @@ def word_shingles(val: str) -> Set[Tuple[str, ...]]:
 
 
 def normalize_key_cluster(key: str) -> Tuple[str, Optional[str]]:
+    """Strip common key suffixes and map `key` to an optional synonym cluster."""
     k = str(key or "").strip().lower()
     stripped = k
     while True:

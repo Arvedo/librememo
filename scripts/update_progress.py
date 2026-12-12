@@ -8,29 +8,67 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Tuple
 
-from huggingface_hub import hf_hub_download
+from huggingface_hub import HfApi, hf_hub_download
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FACTORY_REPO = "arvedo/librememo-v2-synth-factory"
 TRAINING_REPO = "arvedo/librememo-v2-training-data"
+NATE_V2_REPO = "arvedo/nate-base-v2"
+NATE_V3_REPO = "arvedo/nate-base-v3"
+NATE_JUDGE_REPO = "arvedo/nate-judge"
 
 
 def _bar(pct: float, width: int = 20) -> str:
+    """Render an ASCII progress bar for `pct` in `[0, 100]`."""
     clamped = max(0.0, min(100.0, pct))
     filled = int(round(width * clamped / 100.0))
     return "[" + ("#" * filled) + ("-" * (width - filled)) + f"] {clamped:.1f}%"
 
 
-def _fetch_json(repo_id: str, filename: str) -> Dict[str, Any]:
+def _fetch_json(repo_id: str, filename: str, *, repo_type: str = "dataset") -> Dict[str, Any]:
+    """Download and parse a public JSON metadata file from Hugging Face Hub."""
     try:
-        p = hf_hub_download(repo_id=repo_id, filename=filename, repo_type="dataset")
+        p = hf_hub_download(repo_id=repo_id, filename=filename, repo_type=repo_type)
         return json.loads(Path(p).read_text(encoding="utf-8"))
     except Exception:
         return {}
+
+
+def _fetch_text(repo_id: str, filename: str, *, repo_type: str = "dataset") -> str:
+    """Download a public text/markdown file from Hugging Face Hub."""
+    try:
+        p = hf_hub_download(repo_id=repo_id, filename=filename, repo_type=repo_type)
+        return Path(p).read_text(encoding="utf-8")
+    except Exception:
+        return ""
+
+
+def _count_parquet_shards(api: HfApi, repo_id: str, *, path_in_repo: str = "data") -> int:
+    """Count `.parquet` shards under `path_in_repo` on a public HF dataset repo."""
+    try:
+        return sum(
+            1
+            for f in api.list_repo_tree(repo_id, repo_type="dataset", path_in_repo=path_in_repo, recursive=True)
+            if str(getattr(f, "path", "")).endswith(".parquet")
+        )
+    except Exception:
+        return 0
+
+
+def _parse_nate_v2_tokens_b(readme_txt: str, fallback_b: float) -> float:
+    """Extract total `nate-base-v2` estimated tokens (in billions) from its README inventory."""
+    m = re.search(r"\*\*Total\s*\(\d+\s*shards\)\*\*\s*\|\s*[^|]*\|\s*\*\*([0-9,.]+)M\*\*", readme_txt or "")
+    if m:
+        try:
+            return round(float(m.group(1).replace(",", "")) / 1000.0, 2)
+        except ValueError:
+            pass
+    return fallback_b
 
 
 def _parse_enrichment_queue(units_mf: Dict[str, Any], raw_mf: Dict[str, Any]) -> Tuple[int, int, int]:
@@ -61,11 +99,13 @@ def _parse_enrichment_queue(units_mf: Dict[str, Any], raw_mf: Dict[str, Any]) ->
 
 
 def main() -> int:
+    """Fetch live HF metadata across LibreMemo public repos and rewrite `PROGRESS.md`."""
     ap = argparse.ArgumentParser(description="Refresh live HF dataset & training counters in PROGRESS.md")
     ap.add_argument("--dry-run", action="store_true", help="Fetch counters and print summary without writing PROGRESS.md")
     args = ap.parse_args()
 
     now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    api = HfApi()
 
     ledger = _fetch_json(FACTORY_REPO, "contributors_ledger.json")
     factory_pkgs = 0
@@ -98,15 +138,43 @@ def main() -> int:
     enr_total_units, enr_unit_rows, enr_raw_rows = _parse_enrichment_queue(units_mf, raw_enr_mf)
 
     train_stats = _fetch_json(TRAINING_REPO, "DATASET_STATS.json")
-    packed_batches = int(train_stats.get("packed_batches_ready") or 5)
-    packed_tokens_b = float(train_stats.get("packed_training_tokens_b") or 5.00)
-    trained_tokens_b = float(train_stats.get("model_trained_tokens_b") or 4.01)
+    packed_batches = int(train_stats.get("packed_batches_ready") or 8)
+    packed_tokens_b = float(train_stats.get("packed_training_tokens_b") or 8.00)
+    trained_tokens_b = float(train_stats.get("model_trained_tokens_b") or 5.62)
     clean_spec_tokens_b = float(train_stats.get("clean_specialist_est_tokens_b") or (factory_tokens / 1e9))
     clean_spec_rows = int(train_stats.get("clean_specialist_rows") or factory_rows)
-    nate_tokens_b = float(train_stats.get("nate_base_v2_est_tokens_b") or 3.78)
+
+    v2_shards = _count_parquet_shards(api, NATE_V2_REPO) or 188
+    v2_readme = _fetch_text(NATE_V2_REPO, "README.md")
+    nate_tokens_b = _parse_nate_v2_tokens_b(
+        v2_readme,
+        max(4.20, float(train_stats.get("nate_base_v2_est_tokens_b") or 4.20)),
+    )
+
+    v3_shards = _count_parquet_shards(api, NATE_V3_REPO)
+    v3_pool_meta = _fetch_json(NATE_V3_REPO, "POOL_METADATA.json")
+    v3_pools_dict = v3_pool_meta.get("pools") if isinstance(v3_pool_meta, dict) else None
+    v3_admitted_pools = (
+        sum(1 for v in v3_pools_dict.values() if isinstance(v, dict) and v.get("admission_status") == "admitted")
+        if isinstance(v3_pools_dict, dict)
+        else 0
+    )
+    v3_pools_label = f"{v3_admitted_pools} admitted" if v3_admitted_pools > 0 else "31 clean pools"
+    v3_shards_label = f"{v3_shards} shards" if v3_shards > 0 else "Phase 1"
+
+    judge_eval = _fetch_json(NATE_JUDGE_REPO, "EVAL_REPORT_V4.json", repo_type="model")
+    judge_prof = _fetch_json(NATE_JUDGE_REPO, "INFERENCE_PROFILE_5313_R2.json", repo_type="model")
+    judge_rho = float(((judge_eval.get("gates") or {}).get("gate1_overall") or {}).get("rho") or 0.8224)
+    judge_compile_tok_s = float((((judge_prof.get("profiles") or {}).get("compile")) or {}).get("wall_tok_per_sec") or 11273.4)
+
+    default_teacher_status = "`v2-clean-b4` (`b4-dpo`) teacher + `arvedo/nate-judge` (`v4.0-r2` NVFP4) live"
     raw_teacher_status = str(train_stats.get("teacher_status") or "").strip()
-    if not raw_teacher_status or "Teacher LIVE" in raw_teacher_status:
-        teacher_status = "`v2-clean-b4` (`b4-dpo`) teacher active; finalizing quality judge"
+    if (
+        not raw_teacher_status
+        or "Teacher LIVE" in raw_teacher_status
+        or "finalizing quality judge" in raw_teacher_status
+    ):
+        teacher_status = default_teacher_status
     else:
         teacher_status = raw_teacher_status
 
@@ -168,8 +236,8 @@ def main() -> int:
         f"| Synthetic specialist factory (`pkg >= 1000`) | {factory_tokens / 1e9:.2f}B est. tokens ({factory_pkgs:,} pkgs, {factory_rows:,} rows) | {contrib_label} | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |",
         f"| Wave-8B blind-chat enrichment | {enr_vol_cell} | {enr_prog_cell} | [`enrichment_needed/`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory/tree/main/enrichment_needed) |",
         f"| Filtered specialist split | {clean_spec_tokens_b:.2f}B est. tokens ({clean_spec_rows:,} rows) | Deduplicated & linted | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |",
-        f"| General multilingual / STEM corpus (`V2`) | {nate_tokens_b:.2f}B est. tokens (7 groups) | Stage 1a covered (`B01`–`B06`); 5B cap before `nate-base-v3` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) |",
-        f"| Teacher & judge status | {teacher_status} | `v2-clean-b4` (`b4-dpo`) active | [`Hy-Memory-30B-A3B-LibreChat`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) |",
+        f"| General multilingual / STEM corpus (`V2` -> `V3`) | {nate_tokens_b:.2f}B est. (`V2`, {v2_shards} shards) + `V3` ({v3_shards_label}) | Dynamic `V2` (`B01`–`B{packed_batches:02d}`); `V3` curating w/ `nate-judge` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) · [`nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) |",
+        f"| Teacher & quality judge | {teacher_status} | `v2-clean-b4` & `nate-judge` (`rho={judge_rho:.4f}`) live | [`Hy-Memory-30B-A3B`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) · [`nate-judge`](https://huggingface.co/arvedo/nate-judge) |",
         "",
         "## Specialist Token Targets",
         "- **10B preview (`B01`–`B10`):** needs 6.16B real specialist tokens",
@@ -177,8 +245,8 @@ def main() -> int:
         "- **30B (`B01`–`B30`):** needs 23.63B real specialist tokens",
         "",
         "## Roadmap",
-        "1. **Phase 1 — Teacher v2-clean-b4 (b4-dpo) active & quality judge finalization (current):** `v2-clean-b4` (`b4-dpo`) is available across NVFP4, GGUF, and MLX-4bit (84.11% Gate 6a–6f, 100.00% Gate 6m, 93.9% live factory acceptance) while we finalize the dedicated quality judge.",
-        "2. **Phase 2 — Full-scale community generation:** Scale synthetic generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `v2-clean-b4` and community Wave-8B enrichment (`librememo-enrich`), then apply the locked quality judge across all shards.",
+        f"1. **Phase 1 — Teacher v2-clean-b4 (b4-dpo) & Quality Judge v4 (`arvedo/nate-judge`) live (current):** `v2-clean-b4` (`b4-dpo`) is available across NVFP4, GGUF, and MLX-4bit (84.11% Gate 6a–6f, 100.00% Gate 6m, 93.9% live factory acceptance) alongside the public Apache-2.0 `arvedo/nate-judge` (`pplx-decider-flash-v1.3` 4.21B SM_120 NVFP4, Round 2 `rho={judge_rho:.4f}`, `compile` `{judge_compile_tok_s:,.1f} tok/s`).",
+        f"2. **Phase 2 — Full-scale community generation & `nate-base-v3` curation:** Scale synthetic generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `v2-clean-b4` and community Wave-8B enrichment (`librememo-enrich`), while [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) curates [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) ({v3_pools_label}, `50B` target, plus dynamic V2 consolidation).",
         "3. **Phase 3 — 10B-token architecture preview:** Publish a public preview checkpoint of `LibreMemo_1.8B_E312.7M-642.0M` (`DDPLQwen4ExpForCausalLM`) once pretraining passes 10 billion tokens.",
         "4. **Phase 4 — 30B-token pretraining & post-training:** Finish the full 30B-token pretraining run, then post-training (Chunk-Level GRPO).",
         "",
@@ -190,7 +258,7 @@ def main() -> int:
     print(
         f"[{mode_tag}] factory={factory_tokens/1e9:.3f}B ({factory_pkgs} pkgs), "
         f"enrich={enr_units_merged}/{enr_total_units} units ({enr_rows_accepted} rows, raw_q={enr_raw_rows}, est={enr_est_tokens}), "
-        f"packed={packed_tokens_b:.2f}B, trained={trained_tokens_b:.2f}B"
+        f"packed={packed_tokens_b:.2f}B, trained={trained_tokens_b:.2f}B, v2_shards={v2_shards}, v3_shards={v3_shards}"
     )
     return 0
 
