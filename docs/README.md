@@ -1,10 +1,12 @@
 # LibreMemo: Adaptive Looped-PLE Coprocessor for LibreChat
 
-**LibreMemo** is an open-research hybrid Transformer project designed for ultra-fast, long-context (`131,072` tokens) **LibreChat** sidebar title generation and persistent user-memory management under tight local VRAM budgets (`~1.23 GiB` active model footprint via NVMe-offloaded Per-Layer Embeddings).
+**LibreMemo** is an open-source research experiment exploring whether a small, NVMe-offloaded hybrid Transformer (`~1.23 GiB` active footprint, `131,072` native context) can handle background **LibreChat** sidebar title generation and persistent user-memory updates reliably on modest local hardware. It is our first prototype built from scratch to test the Looped Per-Layer Embeddings architecture.
 
 ---
 
 ## Model Family & Canonical Architecture
+
+![Experimental Looped PLE Architecture](assets/looped_ple_architecture.svg)
 
 `LibreMemo_<TotalParamsB>_E<EffectiveActiveParamsM>` encodes both total stored parameters (including offloaded PLE lookup tables) and effective compute-active parameters per token (including `lm_head` and executed loop passes through the weight-shared 12-layer Core):
 
@@ -23,7 +25,7 @@
 2. **[02 — Stage 1 (`v0.1`): Proof of Concept & `8.5B`-Token Validation](02_stage1_proof_of_concept.md)**  
    Controlled ablation studies (`Arm A–D` and B200 5-arm scaling), `LoopDecisionDrafter` Pareto frontiers, initial teacher/judge validation, and empirical results from the `8.5B`-token validation milestone (`99.34%` Title schema validity, `93.40%` exact language match, `99.57%` Memory schema validity, `1.23 GiB` VRAM).
 3. **[03 — Stage 2 (`v0.2`): Decision-Filtered Clean-Room Production Pipeline](03_stage2_v02_pipeline.md)**  
-   End-to-end roadmap for **`LibreMemo 0.2`**: single-forward-pass `arvedo/nate-judge` (`pplx-decider-flash-v1.3` `4.21B` SM_120 NVFP4 Round 2 quality judge), dynamic `nate-base-v2` (`4.20B`, `188` shards) & live `nate-base-v3` (`50B`, `31` clean pools), `libre-personas-v3` (`214,998` multilingual personas across `28` languages), `Hy-Memory-30B-A3B` (`v2-clean-b4` / `b4-dpo`) synthetic data factory, custom `65,536`-slot `Apache-2.0` BPE tokenizer (`arvedo/librememo-v2-tokenizer`), and full `30B+`-token pretraining (`B01–B08` packed, `5.62B+` live).
+   End-to-end roadmap for **`LibreMemo 0.2`**: single-forward-pass `arvedo/nate-judge` (`pplx-decider-flash-v1.3` `4.21B` SM_120 NVFP4 Round 2 quality judge), dynamic `nate-base-v2` (`4.20B`, `188` shards) & live `nate-base-v3` (`50B`, 10-pillar permissive mixture), `214,998` multilingual personas across `28` languages, `Hy-Memory-30B-A3B` (`v2-clean-b4` / `b4-dpo`) synthetic data factory, custom `65,536`-slot `Apache-2.0` BPE tokenizer (`arvedo/librememo-v2-tokenizer`), and rolling `30B`-token pretraining (see [`PROGRESS.md`](../PROGRESS.md) for current token counters).
 4. **[04 — LibreChat Integration & Protocol Specification](04_librechat_integration.md)**  
    Exact wire formats for Title generation (`completion` & `structured`) and Memory management (`# Memory Status:`, `# Existing memory:`, `set_memory` / `delete_memory`, `validKeys` schemas, dual-axis `reasoning_effort` × `memorization_effort`, and `vLLM` deployment).
 5. **[05 — Hardware & Inference Benchmarks](05_benchmarks_and_hardware.md)**  
@@ -32,6 +34,8 @@
    Hardware profiles, Docker/GHCR containers, native `llama.cpp`/`vLLM`/`MLX` launches, Google Colab notebooks, and Wave-8B blind-chat enrichment setup.
 
 ---
+
+![LibreMemo V2 Ecosystem & Data Flow](assets/ecosystem_pipeline.svg)
 
 ## Attribution & Unofficial Disclaimer
 

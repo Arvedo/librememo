@@ -7,59 +7,53 @@
 [![Hugging Face Collection](https://img.shields.io/badge/Hugging_Face-Collection-FFD21E.svg)](https://huggingface.co/collections/arvedo/librememo-v2-6b1ae0b1df48d740040c7c83)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-LibreMemo V2 is an open-source research project building a small, fast specialist model for **LibreChat memory updates (`set_memory` and `delete_memory`) and 28-language conversation titles**. It is not a general chat assistant. Instead, it is built for self-hosters and teams who want cheap, reliable background memory and titling without tying up a large chat model on every turn.
+Hi! **LibreMemo V2** is our open-source research experiment to train a small, specialized model from scratch for **LibreChat memory updates (`set_memory` and `delete_memory`) and 28-language conversation titles**.
 
-To train that student model, we fine-tuned a 30B teacher (`Hy-Memory-30B-A3B-LibreChat` v2-clean-b4 / b4-dpo) and set up a distributed Hugging Face data factory. You can help in two ways: run the teacher on a 16 GB or larger GPU, Apple Silicon Mac, or Google Colab, or enrich blind no-op chats with Apache-2.0 `Qwen4-35B-A3B` / MIT `DeepSeek-V4.1-Flash` (even with zero GPU via OpenRouter). All accepted work feeds into our rolling pretraining batches toward a public 10B-token preview and a full 30B-token pretraining run. See [PROGRESS.md](PROGRESS.md) for current counters.
+We want to be clear about what this is: it is our **first attempt** at training a small model from scratch to try out a newer architecture (Looped Per-Layer Embeddings). It will not compete with large general-purpose frontier models, nor is it meant to replace your main chat model. Instead, we are hoping to build something genuinely useful for LibreChat self-hosters and small teams who would rather not keep a huge model busy in VRAM just to check memory updates and write sidebar titles on every turn.
 
----
+![LibreMemo V2 — Experimental Overview & Live Progress](docs/assets/status_overview.svg)
 
-## Why a small model?
-
-Running a 2B dense model in VRAM just for background memory checks and chat titles wastes compute. Instead, LibreMemo V2 trains **`LibreMemo_1.8B_E312.7M-642.0M`** (`DDPLQwen4ExpForCausalLM`), a Looped Per-Layer Embeddings (Looped PLE) model built on `Qwen4Exp` blocks:
-
-- **Offloaded Per-Layer Embeddings (PLE):** Out of 1.82B total parameters (1,818.2M), 10 separate PLE lookup tables (~1.47B parameters) stay in system RAM or NVMe and are indexed by token ID. Only ~343.9M unique active weights (including an 11.75M rank-64 Loop-3 LoRA adapter) need to sit in VRAM.
-- **Adaptive 1–3× looping core:** A shared 12-layer transformer core runs 1, 2, or 3 passes per token (20, 32, or 44 effective layers), guided by a 2-layer Loop Decision Drafter and an 11.75M Loop-3 LoRA adapter on attention and shared MLP projections. That gives 312.7M–642.0M effective active compute per token: light work on no-op turns (`ZERO_OP`), and deeper passes when resolving multi-key updates (`DEL_PLUS_SET` or `PARTIAL_DELETE_SET`).
-- **Custom 65,536-slot tokenizer:** Published at [`arvedo/librememo-v2-tokenizer`](https://huggingface.co/arvedo/librememo-v2-tokenizer) (Apache-2.0), it combines custom BPE, 6,528 multilingual Apache-2.0 donor tokens, and 2,200 JSON/tool super-tokens. That cuts explicit memory turn length by about 83%.
+To teach that small student model, we fine-tuned an open 30B teacher (`Hy-Memory-30B-A3B-LibreChat` `v2-clean-b4` / `b4-dpo`) and set up a distributed Hugging Face data factory so anyone who wants to help can pitch in—either by running the teacher on a 16 GB+ GPU, Apple Silicon Mac, Jetson, or Google Colab, or by enriching blind no-op chats with Apache-2.0 `Qwen4-35B-A3B` or MIT `DeepSeek-V4.1-Flash` (even with no GPU via OpenRouter). Accepted contributions flow directly into our rolling pretraining batches toward a public 10B-token preview and a planned 30B-token run. Live numbers are always updated in [PROGRESS.md](PROGRESS.md).
 
 ---
 
-## Where we are
+## Why we're trying a small architecture
 
-1. **Phase 1 — Teacher v2-clean-b4 (b4-dpo) & Quality Judge v4 (`arvedo/nate-judge`) live *(current)*:**
-   The `v2-clean-b4` (`b4-dpo`) teacher is released across NVFP4, GGUF, and MLX-4bit (84.11% on Gate 6a–6f, 100.00% on Gate 6m, and 93.9% live `standard` factory acceptance), and the Apache-2.0 quality judge [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) (`perplexity-ai/pplx-decider-flash-v1.3` 4.21B SM_120 NVFP4, Round 2 `rho=0.8224`, `11,273.4 tok/s`) is published and curating [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3).
-2. **Phase 2 — Full-scale community generation & `nate-base-v3` curation:**
-   Scale trace generation on [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `v2-clean-b4` and Wave-8B enrichment (`librememo-enrich`), while `arvedo/nate-judge` curates `nate-base-v3` (`50B` target, `31` clean pools) and prepares dynamic `nate-base-v2` consolidation.
-3. **Phase 3 — 10B-token architecture preview:**
-   Pretraining runs in rolling 1B-token batches (`B01`–`B08` packed = 8.00B real tokens, `5.62B+` trained so far). Once training crosses 10B tokens, we will release a public architecture preview checkpoint of LibreMemo 1.8B.
+Keeping a multi-billion-parameter dense model resident in VRAM solely for background memory decisions and chat titles quickly adds up. With LibreMemo V2, we are testing **`LibreMemo_1.8B_E312.7M-642.0M`** (`DDPLQwen4ExpForCausalLM`), a **Looped Per-Layer Embeddings (Looped PLE)** prototype built on `Qwen4Exp` blocks:
+
+![Experimental Looped PLE Architecture](docs/assets/looped_ple_architecture.svg)
+
+- **Offloaded Per-Layer Embeddings (PLE):** Out of 1.82B total parameters (1,818.2M), 10 separate PLE lookup tables (~1.47B parameters) live in system RAM or NVMe and are indexed directly by token ID. Only ~343.9M unique active weights (including an 11.75M rank-64 Loop-3 LoRA adapter) stay in GPU VRAM.
+- **Adaptive 1–3× looping core:** A shared 12-layer transformer core runs 1, 2, or 3 passes per token (20, 32, or 44 effective layers), guided by a small 2-layer Loop Decision Drafter. Simple no-op turns stay light (312.7M active compute per token), while trickier multi-key memory edits (`DEL_PLUS_SET` or `PARTIAL_DELETE_SET`) can spend extra depth (up to 642.0M effective compute).
+- **Compact 65,536-slot tokenizer:** Published at [`arvedo/librememo-v2-tokenizer`](https://huggingface.co/arvedo/librememo-v2-tokenizer) (Apache-2.0), it mixes custom domain BPE, 6,528 multilingual Apache-2.0 donor tokens, and 2,200 JSON/tool super-tokens—cutting average token counts by **25.7%** on our specialist evaluation slice, **11.8%** on our 65-language sample, and **21.9%** on the 24-language + code + LaTeX suite.
+
+---
+
+## Where we are right now
+
+1. **Phase 1 — Teacher `v2-clean-b4` & quality judge `arvedo/nate-judge` live *(current)*:**
+   The `Hy-Memory-30B-A3B-LibreChat` (`v2-clean-b4` / `b4-dpo`) teacher is available in NVFP4, GGUF, and MLX-4bit formats, alongside our Apache-2.0 quality judge [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) (`perplexity-ai/pplx-decider-flash-v1.3` 4.21B SM_120 NVFP4, Round 2 `rho=0.8224`, `11,273.4 tok/s`), which is now curating [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3).
+2. **Phase 2 — Community trace generation & `nate-base-v3` curation:**
+   Scaling synthetic trace collection on [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `librememo-contribute` and Wave-8B blind-chat enrichment (`librememo-enrich`), while [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) builds out [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) (`50B` target across its 10-pillar commercial open-license mixture) and prepares `nate-base-v2` consolidation.
+3. **Phase 3 — 10B-token public architecture preview:**
+   Pretraining runs in rolling 1B-token batches (`batch_01`–`batch_08` packed = 8.00B real tokens; see [PROGRESS.md](PROGRESS.md) for current trained token counters). Once training passes 10B tokens, we plan to publish a first public preview checkpoint of LibreMemo 1.8B.
 4. **Phase 4 — 30B-token pretraining & post-training:**
-   Finish the full 30B-token pretraining run, then post-training (Chunk-Level GRPO) and final quality evaluations.
+   Complete the 30B-token pretraining run, follow up with post-training (Chunk-Level GRPO), and publish honest evaluations.
 
-Check [PROGRESS.md](PROGRESS.md) for current dataset and training numbers, and see [`docs/README.md`](docs/README.md) for architecture deep dives, Stage 1/2 reports, LibreChat wire specifications, and hardware benchmarks.
-
----
-
-## Repositories
-
-| Part | Repository | What is inside |
-| :--- | :--- | :--- |
-| Worker code, containers & guides | [`Arvedo/librememo`](https://github.com/Arvedo/librememo) *(this repo)* | Python CLIs (`librememo-contribute`, `librememo-enrich`, `librememo-detect-hw`), Dockerfiles, GHCR images, Jetson recipes, Apple Silicon script, Colab notebooks, and agent skill. |
-| Clean training dataset | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) | Filtered, deduplicated specialist Parquet shards plus rolling batch manifests (`batch_01..batch_08`). |
-| Distributed work queue | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) | Open teacher request packages (`requests/standard/`, `requests/longctx/`), merged traces (`submissions/`), and Wave-8B blind-chat enrichment work (`enrichment_needed/units/`, `enrichment_submissions/`). |
-| Quality judge (Apache-2.0) | [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) | Single-forward-pass `4.21B` SM_120 NVFP4 quality judge (`perplexity-ai/pplx-decider-flash-v1.3` derivative, Round 2 `rho=0.8224`, `0` contradictions). |
-| Multilingual / STEM base corpus | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) | Dynamic general pretraining corpus across 7 groups (`4.20B` est. tokens / `188` shards), mixed into `B01`–`B08` before V3 consolidation. |
-| Next-generation base corpus | [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) | `50B`-target successor corpus across 31 clean permissive pools, live in Phase 1 under `arvedo/nate-judge`. |
-| V2 tokenizer (Apache-2.0) | [`arvedo/librememo-v2-tokenizer`](https://huggingface.co/arvedo/librememo-v2-tokenizer) | Custom 65,536-slot tokenizer (BPE, Apache-2.0 donor tokens, and JSON/tool super-tokens). |
-| Teacher models (Apache-2.0) | [`NVFP4`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) · [`GGUF`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-GGUF) · [`MLX-4bit`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-MLX-4bit) | Fine-tuned `Hy-Memory-30B-A3B-LibreChat` (`v2-clean-b4` / `b4-dpo`) for memory and title trace generation. |
-| Teacher training dataset | [`arvedo/librememo-v2-teacher-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-teacher-training-data) | Audited 63,278 SFT items, 14,807 DPO pairs, eval gates, and calibration data (Apache-2.0 / MIT). |
+Check [PROGRESS.md](PROGRESS.md) for live counters refreshed from Hugging Face, or browse [`docs/README.md`](docs/README.md) for architecture notes, Stage 1/2 reports, LibreChat wire formats, and hardware benchmarks.
 
 ---
 
-## Help generate data
+## How to help (Start in minutes)
 
-There are two ways to contribute on [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory). Anything that passes automated checks gets merged and credited in `CONTRIBUTORS.md` on the factory repo (pass `--contributor-name "Your Name"` or `-e CONTRIBUTOR_NAME="Your Name"`, or credit will use `@your_hf_username`).
+![How to Contribute — Start in Minutes](docs/assets/contribute_quickstart.svg)
 
-1. Create a free Hugging Face **Write** token at [`huggingface.co/settings/tokens`](https://huggingface.co/settings/tokens). The workers use it only to open community PRs on `refs/pr/*`.
-2. Install the package and optionally check what fits your hardware:
+**[AI Agent Skill](skills/librememo-contributor/SKILL.md)** · **[Step-by-Step Setup Guides](docs/CONTRIBUTOR_GUIDES.md)** · **[Open Teacher Colab Notebook](https://colab.research.google.com/drive/1UnmHDdJRdnqjrP828QTZ43qGpd-hEYM4)** · **[Open Enricher Colab Notebook](https://colab.research.google.com/github/Arvedo/librememo/blob/main/notebooks/LibreMemo_V2_Colab_Enricher.ipynb)**
+
+Every trace or enriched batch that passes automated checks is merged into [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) and credited in `CONTRIBUTORS.md` (pass `--contributor-name "Your Name"` or `-e CONTRIBUTOR_NAME="Your Name"`, or credit goes to `@your_hf_username`).
+
+1. Create a free Hugging Face **Write** token at [`huggingface.co/settings/tokens`](https://huggingface.co/settings/tokens) (used solely to open community PRs on `refs/pr/*`).
+2. Install the lightweight CLI tools and optionally detect your hardware:
    ```bash
    pip install "git+https://github.com/Arvedo/librememo.git"
    librememo-detect-hw --mode both
@@ -81,7 +75,7 @@ Turns open `requests/` packages into verified memory-update and 28-language titl
 
 ### Way 2 — Enrich blind `ZERO_OP` chats (`librememo-enrich`, Wave-8B)
 
-Real-world chats rarely trigger deletes or evictions on their own. Wave-8B enrichment takes compact, deduplicated work units from `enrichment_needed/units/` (`enr_S0001+` with 250 standard chats, `enr_L0001+` with 100 long-context chats) and uses an approved open-weight model — Apache-2.0 `Qwen4-35B-A3B` or MIT `DeepSeek-V4.1-Flash` — to append realistic update, delete, partial-delete, and token-limit eviction continuations while keeping the upstream transcript 100% verbatim. You can run this with **zero GPU** via OpenRouter or locally on 32 GB+ GPUs and ≥ 48 GB Macs.
+Real-world chats rarely ask to delete or overwrite older memories on their own. Wave-8B enrichment takes compact, deduplicated work units from `enrichment_needed/units/` and uses an approved open-weight model — Apache-2.0 `Qwen4-35B-A3B` or MIT `DeepSeek-V4.1-Flash` — to append realistic update, delete, partial-delete, and token-limit eviction continuations while keeping the upstream transcript 100% verbatim. You can run this with **zero GPU** via OpenRouter or locally on 32 GB+ GPUs and ≥ 48 GB Macs.
 
 | Setup | Command | Notes |
 | :--- | :--- | :--- |
@@ -91,22 +85,43 @@ Real-world chats rarely trigger deletes or evictions on their own. Wave-8B enric
 | **Apple Silicon (≥ 48 GB unified RAM)** | `HF_TOKEN=hf_... MODE=enrich CONTRIBUTOR_NAME="Your Name" bash scripts/mac_m4_contribute.sh` | Serves `mlx-community/Qwen4-35B-A3B-4bit-text` (`--max-tokens 24576`) or `unsloth/Qwen4-35B-A3B-GGUF` (`-c 40960` / `65536`). Macs under 48 GB should use OpenRouter above. |
 | **Google Colab (G4 / H100 / A100 / CPU)** | [Open Enricher Colab Notebook](https://colab.research.google.com/github/Arvedo/librememo/blob/main/notebooks/LibreMemo_V2_Colab_Enricher.ipynb) | Runs vLLM FP8 on G4/H100/A100 80 GB, NVFP4-PLE on A100 40 GB, or OpenRouter on CPU/T4/L4 runtimes. |
 
-Full setup instructions for both workflows are in [`docs/CONTRIBUTOR_GUIDES.md`](docs/CONTRIBUTOR_GUIDES.md) (see also [`CONTRIBUTING.md`](CONTRIBUTING.md)).
+Detailed instructions for every platform are in [`docs/CONTRIBUTOR_GUIDES.md`](docs/CONTRIBUTOR_GUIDES.md) (see also [`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
 ---
 
-## Known limitations
+## Honest limitations & things we're still learning
 
-- **Synthetic training data is still improving:** Earlier batches (`B01`–`B04`) include older `v2-clean-b2` and `b3` traces (`v2-clean-b3` raised clean pass rate from 50.0% to 70.6% and halved bad rows from 16.3% to 8.7%). Now `v2-clean-b4` (`b4-dpo`) is active (100.00% on Gate 6m short-input titles, 93.9% live `standard` factory acceptance), and [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) (`v4.0-r2`) is published for general corpus curation alongside targeted checks on compound deletes (`DEL_PLUS_SET`) and long-context edge cases.
-- **Blind-request `ZERO_OP` bias & community `enrichment_needed/` pipeline:** Blind/`NATURAL` real-chat requests execute empirically as 78.5% `ZERO_OP` + 19.9% `SET_NEW` = 98.4% (1.6% Update, 0.04% Delete). Blind requests stay in the work queue for authentic chat grounding, while 50% of newly merged active blind `ZERO_OP` rows are deterministically routed post-merge into `enrichment_needed/` and materialized into `enrichment_needed/units/` so community contributors can enrich them with `librememo-enrich` into Wave-8B Update / Delete / Partial-Delete / Evict requests. Both Teacher and Enrichment PRs receive full `CONTRIBUTORS.md` credit.
-- **Base corpus work is ongoing:** `arvedo/nate-base-v2` grows dynamically (`4.20B` est. tokens across `188` shards) while V2 training runs, and [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) is actively streaming Phase 1 under `arvedo/nate-judge` (`50B` target, before eventual V2 re-judging and pointer consolidation).
-- **Tight compute budget:** We develop LibreMemo under limited GPU capacity, so community contributions make a real difference in getting batches finished and verified.
+- **First from-scratch student prototype:** Because `LibreMemo_1.8B_E312.7M-642.0M` is our first attempt at training a compact Looped-PLE specialist from scratch, pretraining is still ongoing and public model quality will need thorough real-world evaluation once the 10B preview and 30B runs finish.
+- **Synthetic training data has evolved across checkpoints:** Early batches (`B01`–`B04`) include earlier `v2-clean-b2` and `b3` teacher traces, while newer work uses `v2-clean-b4` (`b4-dpo`, ~93.9% live `standard` factory acceptance) and Wave-8B enrichment (`librememo-enrich`). Because our internal evaluation splits evolved alongside the teacher checkpoints, raw numbers across versions are not directly comparable—cleaning edge cases like compound deletes (`DEL_PLUS_SET`) and long-context turns remains active work.
+- **Blind-chat `ZERO_OP` skew:** Unmodified real chats rarely trigger memory deletes on their own, so we route half of newly merged blind `ZERO_OP` traces into `enrichment_needed/units/` where community contributors can expand them with `librememo-enrich` without changing the original teacher submissions.
+- **Base corpus transition:** `arvedo/nate-base-v2` continues supplying active training batches while [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) (`50B` target) is curated cleanly with [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) before eventual V2 → V3 consolidation.
+- **Modest compute budget:** We build this project with limited GPU resources, so community GPU and enrichment contributions genuinely help move the experiment forward.
 
 ## Rules for contributors
 
-- **Avoid small output caps that clip reasoning:** Never use small caps like 512–8,192 tokens, which cut off `<think>` blocks or JSON mid-output. Leave output limits unset on Teacher runs; on Wave-8B enrichment runs, use a generous loop-safe ceiling (`--max-output-tokens 24576` default, or `0` to omit completely) and pass `--max-tokens 24576` on `mlx_lm.server` so its 512-token default never truncates outputs.
-- **Protect the 131k student context target:** On Teacher runs, never truncate prompts — keep 24 GB and smaller GPUs on `standard/` (up to 8,192 input tokens), 40 GB+ GPUs on `longctx_first`, and run `64k–110k` ultra-longctx packages (`pkg_L25xxx..L29xxx` and Wave-8B `pkg_L35xxx..L39xxx`) only with ≥ 131k Teacher context (`--allow-ultra-longctx`). On Wave-8B enrichment runs, local server contexts of 40,960–65,536 tokens (`--max-model-len 40960` on 32–40 GB GPUs, `65536` on 48–96 GB GPUs, `llama-server -c 40960` / `65536`) are completely 131k-safe because the enricher prompt only receives the last 4 turns while the full upstream transcript up to 110k+ tokens stays verbatim in Python outside the prompt.
-- **Use approved permissive open-weight models only:** Only Apache-2.0, MIT, ODC-By-1.0, CC-BY-4.0, and CC0-1.0 sources are allowed. Wave-8B enrichment accepts only approved `Qwen4-35B-A3B` (Apache-2.0) and `DeepSeek-V4.1-Flash` (MIT) models (with `enforce_distillable_text: true` on OpenRouter). Closed-source API models (OpenAI, Anthropic, Google, xAI) and `Qwen3.8-Flash-Next` (Qwen Community License 1.0) are blocked server-side.
+- **Leave output length uncapped so reasoning never clips:** Small limits like 512–8,192 tokens cut off `<think>` blocks or tool JSON mid-output. Leave output limits unset on Teacher runs; on Wave-8B enrichment runs, use the loop-safe default (`--max-output-tokens 24576`, or `0` to omit completely) and pass `--max-tokens 24576` to `mlx_lm.server` so its 512-token default never truncates replies.
+- **Protect the 131k student context target:** Never truncate prompts. Keep 24 GB and smaller GPUs on `--tier standard` (up to 8,192 input tokens), 40 GB+ GPUs on `longctx_first`, and ultra-longctx packages (`64k–110k`) on ≥ 131k Teacher context (`--allow-ultra-longctx`). For Wave-8B enrichment, 40,960–65,536 server contexts are completely 131k-safe because only the last 4 turns go to the enricher prompt while Python preserves the full upstream transcript verbatim.
+- **Permissive open-weight models and open licenses only:** Only `Apache-2.0`, `MIT`, `BSD`, `ODC-By-1.0`, `CC-BY-4.0`, and `CC0-1.0` sources are permitted. Wave-8B enrichment accepts only approved `Qwen4-35B-A3B` (Apache-2.0) and `DeepSeek-V4.1-Flash` (MIT) models (with `enforce_distillable_text: true` on OpenRouter). Closed-source API models (OpenAI, Anthropic, Google, xAI) and `Qwen3.8-Flash-Next` (Qwen Community License 1.0) are blocked server-side.
+
+---
+
+## How the 11 repos fit together
+
+| Part | Repository | What is inside |
+| :--- | :--- | :--- |
+| Worker code, containers & guides | [`Arvedo/librememo`](https://github.com/Arvedo/librememo) *(this repo)* | Python CLIs (`librememo-contribute`, `librememo-enrich`, `librememo-detect-hw`), Dockerfiles, GHCR images, Jetson recipes, Apple Silicon script, Colab notebooks, and agent skill. |
+| Clean training dataset | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) | Filtered, deduplicated specialist Parquet shards plus rolling batch manifests (`batch_01..batch_08`). |
+| Distributed work queue | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) | Open teacher request packages (`requests/standard/`, `requests/longctx/`), merged traces (`submissions/`), and Wave-8B blind-chat enrichment work (`enrichment_needed/units/`, `enrichment_submissions/`). |
+| Quality judge (Apache-2.0) | [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) | Single-forward-pass `4.21B` SM_120 NVFP4 quality judge (`perplexity-ai/pplx-decider-flash-v1.3` derivative, Round 2 `rho=0.8224`, `0` contradictions). |
+| Multilingual / STEM base corpus | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) | Dynamic general pretraining corpus across 7 groups (`4.20B` est. tokens / `188` shards), mixed into `B01`–`B08` before V3 consolidation. |
+| Next-generation base corpus | [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) | `50B`-target successor corpus across a 10-pillar permissive commercial mixture, curating live in Phase 1 under `arvedo/nate-judge`. |
+| V2 tokenizer (Apache-2.0) | [`arvedo/librememo-v2-tokenizer`](https://huggingface.co/arvedo/librememo-v2-tokenizer) | Custom 65,536-slot tokenizer (BPE, Apache-2.0 donor tokens, and JSON/tool super-tokens). |
+| Teacher models (Apache-2.0) | [`NVFP4`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) · [`GGUF`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-GGUF) · [`MLX-4bit`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-MLX-4bit) | Fine-tuned `Hy-Memory-30B-A3B-LibreChat` (`v2-clean-b4` / `b4-dpo`) for memory and title trace generation. |
+| Teacher training dataset | [`arvedo/librememo-v2-teacher-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-teacher-training-data) | Audited 63,278 SFT items, 14,807 DPO pairs, supporting sources/repairs, eval holdouts, and calibration data (Apache-2.0 / MIT). |
+
+![LibreMemo V2 Ecosystem & Data Flow](docs/assets/ecosystem_pipeline.svg)
+
+---
 
 ## License & attribution
 

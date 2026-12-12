@@ -1,8 +1,12 @@
 # Contributor Setup Guides — LibreMemo V2
 
-Here is how to connect a GPU, Mac, Colab runtime, or zero-GPU laptop to the LibreMemo V2 data factory (`arvedo/librememo-v2-synth-factory`). You can either generate memory-update and title traces with the `v2-clean-b4` (`b4-dpo`) teacher model (`librememo-contribute`), or enrich blind `ZERO_OP` chats into Wave-8B update, delete, and eviction requests (`librememo-enrich`). All merged work feeds our rolling pretraining batches for LibreMemo 1.8B toward its 10B-token preview and 30B-token run.
+Thank you for helping out! Below you'll find step-by-step instructions to connect a GPU, Apple Silicon Mac, Google Colab runtime, or even a zero-GPU laptop to the LibreMemo V2 data factory (`arvedo/librememo-v2-synth-factory`). You can either run the `Hy-Memory-30B-A3B-LibreChat` teacher (`librememo-contribute`) to generate memory-update and 28-language title traces, or enrich blind `ZERO_OP` chats into realistic update, delete, and eviction continuations (`librememo-enrich`). Every accepted contribution feeds directly into our rolling pretraining batches as we test our first small Looped-PLE 1.8B specialist prototype toward its 10B-token preview and 30B-token run.
 
-In short: grab a free Hugging Face **Write** token (`huggingface.co/settings/tokens`), run `librememo-detect-hw --mode both`, or jump to your hardware section below. Note that 16 GB cards must use GGUF with MoE CPU offload for the Teacher because the 17.67 GB NVFP4 build runs out of VRAM in vLLM, while Wave-8B enrichment runs with zero GPU on OpenRouter or locally on 32 GB+ GPUs and ≥ 48 GB Macs.
+![How to Contribute — Start in Minutes](assets/contribute_quickstart.svg)
+
+**[AI Agent Skill](../skills/librememo-contributor/SKILL.md)** · **[Open Teacher Colab Notebook](https://colab.research.google.com/drive/1UnmHDdJRdnqjrP828QTZ43qGpd-hEYM4)** · **[Open Enricher Colab Notebook](https://colab.research.google.com/github/Arvedo/librememo/blob/main/notebooks/LibreMemo_V2_Colab_Enricher.ipynb)**
+
+To get started quickly: grab a free Hugging Face **Write** token (`huggingface.co/settings/tokens`), run `librememo-detect-hw --mode both`, or jump straight to your hardware section below. Note that 16 GB cards need GGUF with MoE CPU offload for Teacher runs (the 17.67 GB NVFP4 weights OOM in vLLM), while Wave-8B enrichment runs comfortably with zero GPU via OpenRouter or locally on 32 GB+ GPUs and ≥ 48 GB Macs.
 
 ---
 
@@ -125,9 +129,9 @@ Open [`LibreMemo_V2_Colab_Worker.ipynb`](https://colab.research.google.com/drive
 
 ## 7. Wave-8B blind-chat enrichment (`enrichment_needed/` via `librememo-enrich`)
 
-Blind/`NATURAL` real-chat packages stay in the Teacher queue for authentic conversational grounding, even though they execute empirically at 78.5% `ZERO_OP` + 19.9% `SET_NEW` = 98.4% (1.6% Update, 0.04% Delete). Post-merge, the factory deterministically mirrors 50% of newly merged active-memory blind `ZERO_OP` transcripts into `enrichment_needed/` and packages them into compact, deduplicated work units (`enrichment_needed/units/enr_S0001+` with 250 standard chats and `enr_L0001+` with 100 long-context chats).
+Natural chats on their own rarely ask to delete or replace older memories, so blind requests stay in the Teacher queue for authentic real-world grounding while half of newly merged blind `ZERO_OP` rows are packaged post-merge into compact, deduplicated enrichment units (`enrichment_needed/units/enr_S0001+` with 250 standard chats and `enr_L0001+` with 100 long-context chats).
 
-Community contributors can enrich these units with `librememo-enrich` (or the alias `librememo-contribute enrich`). The enricher opens an `[ENRICH-CLAIM]` PR, submits verified `enrichment_submissions/{unit_id}.parquet` + `enrichment_audits/AUDIT_{unit_id}.json`, and renames the PR to `[ENRICH-READY]` for automated verification and credit in `CONTRIBUTORS.md`. Teacher `submissions/` stay immutable and receive full credit; ultra-longctx Teacher packages (`64k–110k`, `pkg_L25xxx..L29xxx` and Wave-8B `pkg_L35xxx..L39xxx`) are skipped unless `--allow-ultra-longctx` or `--focus-bands` is passed on ≥ 131k nodes.
+Community contributors can enrich those units with `librememo-enrich` (or the alias `librememo-contribute enrich`). The enricher opens an `[ENRICH-CLAIM]` PR, submits verified `enrichment_submissions/{unit_id}.parquet` + `enrichment_audits/AUDIT_{unit_id}.json`, and renames the PR to `[ENRICH-READY]` for automated verification and credit in `CONTRIBUTORS.md`. Original Teacher `submissions/` stay untouched and keep full credit; ultra-longctx Teacher packages (`64k–110k`, `pkg_L25xxx..L29xxx` and Wave-8B `pkg_L35xxx..L39xxx`) are skipped unless `--allow-ultra-longctx` or `--focus-bands` is passed on ≥ 131k nodes.
 
 ### Approved models & license policy
 

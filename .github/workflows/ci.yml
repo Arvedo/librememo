@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths-ignore:
       - "PROGRESS.md"
+      - "docs/assets/status_overview.svg"
   pull_request:
 
 jobs:

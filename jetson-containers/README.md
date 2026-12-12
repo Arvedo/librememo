@@ -1,6 +1,6 @@
 # NVIDIA Jetson Support (`dusty-nv/jetson-containers`)
 
-If you want to run a LibreMemo V2 contributor node on Jetson Orin (64 GB, SM_87) or Jetson Thor, you do not need to compile JetPack, CUDA, or vLLM from scratch. These setups build on prebuilt `dustynv/vllm` or `dustynv/llama_cpp` base images.
+If you want to run a LibreMemo V2 contributor node on Jetson Orin (64 GB, SM_87) or Jetson Thor, you do not need to compile JetPack, CUDA, or vLLM from scratch—these setups build directly on prebuilt `dustynv/vllm` or `dustynv/llama_cpp` base images. Thanks to everyone contributing Jetson hardware cycles to the experiment!
 
 ---
 

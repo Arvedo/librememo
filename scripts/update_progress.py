@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh Hugging Face dataset & training counters in PROGRESS.md.
+"""Refresh Hugging Face dataset & training counters in PROGRESS.md and docs/assets/status_overview.svg.
 
 Uses only public Hugging Face metadata (no token required) and leaves README.md untouched.
 """
@@ -7,6 +7,7 @@ Uses only public Hugging Face metadata (no token required) and leaves README.md 
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 from datetime import datetime, timezone
@@ -21,6 +22,9 @@ TRAINING_REPO = "arvedo/librememo-v2-training-data"
 NATE_V2_REPO = "arvedo/nate-base-v2"
 NATE_V3_REPO = "arvedo/nate-base-v3"
 NATE_JUDGE_REPO = "arvedo/nate-judge"
+
+_FONT_SANS = "Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif"
+_FONT_MONO = "'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace"
 
 
 def _bar(pct: float, width: int = 20) -> str:
@@ -98,10 +102,99 @@ def _parse_enrichment_queue(units_mf: Dict[str, Any], raw_mf: Dict[str, Any]) ->
     return total_units, unit_rows, raw_rows
 
 
+def _esc(val: Any) -> str:
+    return html.escape(str(val), quote=True)
+
+
+def _render_status_overview_svg(
+    *,
+    trained_b: float,
+    packed_b: float,
+    packed_n: int,
+    spec_b: float,
+    rows_n: int,
+    shards_n: int,
+    pkgs_n: int,
+    langs_n: int,
+    stats_updated: str,
+) -> str:
+    """Render the cdemy-styled status overview SVG (`docs/assets/status_overview.svg`) in pure stdlib."""
+    els = [
+        '<rect x="1.0" y="1.0" width="1158.0" height="378.0" rx="16.0" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.5"/>',
+        '<rect x="1.0" y="1.0" width="1158.0" height="6.0" rx="3.0" fill="#06840D"/>',
+        '<rect x="890.0" y="22.0" width="234.0" height="28.0" rx="14.0" fill="#EEF9F0" stroke="#A6DDA9" stroke-width="1"/>',
+        f'<text x="1007.0" y="40.0" font-family="{_FONT_SANS}" font-size="11.5" font-weight="600" fill="#06840D" text-anchor="middle">Open-Source R&amp;D · cdemy GmbH</text>',
+        f'<text x="36.0" y="48.0" font-family="{_FONT_SANS}" font-size="28" font-weight="700" fill="#111827" text-anchor="start">LibreMemo V2</text>',
+        f'<text x="36.0" y="74.0" font-family="{_FONT_SANS}" font-size="14" font-weight="400" fill="#374151" text-anchor="start">First experimental run testing a compact Looped-PLE 1.8B specialist for LibreChat memory updates &amp; 28-language titles.</text>',
+        f'<text x="36.0" y="96.0" font-family="{_FONT_SANS}" font-size="13" font-weight="400" fill="#50596C" text-anchor="start">An open research prototype built from scratch to explore a new architecture — useful in practice, not a frontier model.</text>',
+        '<line x1="36.0" y1="112.0" x2="1124.0" y2="112.0" stroke="#E5E7EB" stroke-width="1"/>',
+    ]
+
+    meters = [
+        (
+            "Pretraining Progress (10B Preview Target)",
+            f"{trained_b:.2f}B / 10.0B",
+            min(1.0, max(0.0, trained_b / 10.0)),
+            f"{trained_b / 30.0 * 100:.1f}% of planned 30B run · updated {stats_updated}",
+            "#06840D",
+        ),
+        (
+            "Packed Rolling Batches Ready",
+            f"{packed_b:.2f}B / 10.0B",
+            min(1.0, max(0.0, packed_b / 10.0)),
+            f"batch_01..batch_{packed_n:02d} verified (1B real tokens each)",
+            "#0F766E",
+        ),
+        (
+            "Clean Specialist Dataset Split",
+            f"{spec_b:.2f}B est. tok",
+            min(1.0, max(0.0, spec_b / 6.16)),
+            f"{rows_n:,} clean rows · {shards_n} shards · {pkgs_n:,} pkgs (6.16B preview target)",
+            "#0369A1",
+        ),
+    ]
+    mw, gap = 348, 22
+    for i, (lbl, val, frac, sub, col) in enumerate(meters):
+        mx = 36 + i * (mw + gap)
+        fill_w = max(10.0, frac * (mw - 32))
+        els.extend([
+            f'<rect x="{mx:.1f}" y="130.0" width="{mw:.1f}" height="134.0" rx="12.0" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.2"/>',
+            f'<text x="{mx + 16:.1f}" y="154.0" font-family="{_FONT_SANS}" font-size="12.5" font-weight="600" fill="#374151" text-anchor="start">{_esc(lbl)}</text>',
+            f'<text x="{mx + 16:.1f}" y="190.0" font-family="{_FONT_SANS}" font-size="23" font-weight="700" fill="{col}" text-anchor="start">{_esc(val)}</text>',
+            f'<rect x="{mx + 16:.1f}" y="206.0" width="{mw - 32:.1f}" height="12.0" rx="6.0" fill="#E5E7EB"/>',
+            f'<rect x="{mx + 16:.1f}" y="206.0" width="{fill_w:.1f}" height="12.0" rx="6.0" fill="{col}"/>',
+            f'<text x="{mx + 16:.1f}" y="244.0" font-family="{_FONT_SANS}" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">{_esc(sub)}</text>',
+        ])
+
+    chips = [
+        ("Experimental Footprint", "343.9M in VRAM (1.82B total)", "~1.47B PLE tables offloaded to RAM / NVMe", "#06840D", "#EEF9F0", "#A6DDA9"),
+        ("Languages & Tokenizer", f"{langs_n} Languages · 65k Vocab", "Custom Apache-2.0 BPE + donor tokens", "#0F766E", "#F0FDFA", "#99F6E4"),
+        ("Open Licensing", "Apache-2.0 / ODC-By-1.0", "Built with open weights; zero closed-source API labels", "#64748B", "#F8FAFC", "#D1D5DB"),
+    ]
+    for i, (ct, cv, cs, cc, cbg, cbdr) in enumerate(chips):
+        cx = 36 + i * (mw + gap)
+        els.extend([
+            f'<rect x="{cx:.1f}" y="280.0" width="{mw:.1f}" height="76.0" rx="10.0" fill="{cbg}" stroke="{cbdr}" stroke-width="1"/>',
+            f'<text x="{cx + 16:.1f}" y="302.0" font-family="{_FONT_SANS}" font-size="11.5" font-weight="600" fill="#6B7280" text-anchor="start">{_esc(ct)}</text>',
+            f'<text x="{cx + 16:.1f}" y="323.0" font-family="{_FONT_SANS}" font-size="14.5" font-weight="700" fill="{cc}" text-anchor="start">{_esc(cv)}</text>',
+            f'<text x="{cx + 16:.1f}" y="343.0" font-family="{_FONT_SANS}" font-size="11.5" font-weight="400" fill="#50596C" text-anchor="start">{_esc(cs)}</text>',
+        ])
+
+    body = "\n  ".join(els)
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 380" width="1160" height="380" role="img">\n'
+        '  <title>LibreMemo V2 — Experimental Overview &amp; Current Progress</title>\n'
+        f'  <defs><marker id="arr_green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#06840D"/></marker></defs>\n'
+        f'  {body}\n'
+        '</svg>\n'
+    )
+
+
 def main() -> int:
-    """Fetch live HF metadata across LibreMemo public repos and rewrite `PROGRESS.md`."""
+    """Fetch live HF metadata across LibreMemo public repos and rewrite `PROGRESS.md` and `docs/assets/status_overview.svg`."""
     ap = argparse.ArgumentParser(description="Refresh live HF dataset & training counters in PROGRESS.md")
-    ap.add_argument("--dry-run", action="store_true", help="Fetch counters and print summary without writing PROGRESS.md")
+    ap.add_argument("--dry-run", action="store_true", help="Fetch counters and print summary without writing files")
     args = ap.parse_args()
 
     now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -140,9 +233,13 @@ def main() -> int:
     train_stats = _fetch_json(TRAINING_REPO, "DATASET_STATS.json")
     packed_batches = int(train_stats.get("packed_batches_ready") or 8)
     packed_tokens_b = float(train_stats.get("packed_training_tokens_b") or 8.00)
-    trained_tokens_b = float(train_stats.get("model_trained_tokens_b") or 5.62)
+    trained_tokens_b = float(train_stats.get("model_trained_tokens_b") or 5.89)
     clean_spec_tokens_b = float(train_stats.get("clean_specialist_est_tokens_b") or (factory_tokens / 1e9))
     clean_spec_rows = int(train_stats.get("clean_specialist_rows") or factory_rows)
+    clean_spec_shards = int(train_stats.get("specialist_shards") or 18)
+    clean_spec_pkgs = int(train_stats.get("source_packages_included") or factory_pkgs)
+    clean_spec_langs = len(train_stats.get("by_language") or {}) or 28
+    stats_updated = str(train_stats.get("updated_utc") or now_utc)
 
     v2_shards = _count_parquet_shards(api, NATE_V2_REPO) or 188
     v2_readme = _fetch_text(NATE_V2_REPO, "README.md")
@@ -159,7 +256,7 @@ def main() -> int:
         if isinstance(v3_pools_dict, dict)
         else 0
     )
-    v3_pools_label = f"{v3_admitted_pools} admitted" if v3_admitted_pools > 0 else "31 clean pools"
+    v3_pools_label = f"{v3_admitted_pools} admitted pools" if v3_admitted_pools > 0 else "10-pillar mixture"
     v3_shards_label = f"{v3_shards} shards" if v3_shards > 0 else "Phase 1"
 
     judge_eval = _fetch_json(NATE_JUDGE_REPO, "EVAL_REPORT_V4.json", repo_type="model")
@@ -220,7 +317,9 @@ def main() -> int:
     progress_md = "\n".join([
         "# LibreMemo V2 Progress",
         "",
-        "Live snapshot of our dataset generation and pretraining progress for LibreMemo 1.8B. Updated automatically every 6 hours from public Hugging Face metadata.",
+        "Live snapshot of our dataset generation and pretraining progress for our experimental LibreMemo 1.8B model. Updated automatically every 6 hours from public Hugging Face metadata.",
+        "",
+        "![LibreMemo V2 — Experimental Overview & Live Progress](docs/assets/status_overview.svg)",
         "",
         f"- **Pretraining (LibreMemo 1.8B):** {trained_tokens_b:.2f}B / {preview_target_b:.1f}B tokens toward the public architecture preview ({full_target_b:.0f}B full pretraining run).",
         f"- **Packed batches (`batch_01..batch_{packed_batches:02d}`):** {packed_tokens_b:.2f}B real tokens ready.",
@@ -245,14 +344,30 @@ def main() -> int:
         "- **30B (`B01`–`B30`):** needs 23.63B real specialist tokens",
         "",
         "## Roadmap",
-        f"1. **Phase 1 — Teacher v2-clean-b4 (b4-dpo) & Quality Judge v4 (`arvedo/nate-judge`) live (current):** `v2-clean-b4` (`b4-dpo`) is available across NVFP4, GGUF, and MLX-4bit (84.11% Gate 6a–6f, 100.00% Gate 6m, 93.9% live factory acceptance) alongside the public Apache-2.0 `arvedo/nate-judge` (`pplx-decider-flash-v1.3` 4.21B SM_120 NVFP4, Round 2 `rho={judge_rho:.4f}`, `compile` `{judge_compile_tok_s:,.1f} tok/s`).",
-        f"2. **Phase 2 — Full-scale community generation & `nate-base-v3` curation:** Scale synthetic generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `v2-clean-b4` and community Wave-8B enrichment (`librememo-enrich`), while [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) curates [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) ({v3_pools_label}, `50B` target, plus dynamic V2 consolidation).",
-        "3. **Phase 3 — 10B-token architecture preview:** Publish a public preview checkpoint of `LibreMemo_1.8B_E312.7M-642.0M` (`DDPLQwen4ExpForCausalLM`) once pretraining passes 10 billion tokens.",
+        f"1. **Phase 1 — Teacher `v2-clean-b4` (`b4-dpo`) & Quality Judge v4 (`arvedo/nate-judge`) live (current):** `v2-clean-b4` (`b4-dpo`) is released across NVFP4, GGUF, and MLX-4bit (~93.9% live `standard` factory acceptance) alongside the Apache-2.0 `arvedo/nate-judge` (`pplx-decider-flash-v1.3` 4.21B SM_120 NVFP4, Round 2 `rho={judge_rho:.4f}`, `compile` `{judge_compile_tok_s:,.1f} tok/s`).",
+        f"2. **Phase 2 — Full-scale community generation & `nate-base-v3` curation:** Scale synthetic generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `v2-clean-b4` and community Wave-8B enrichment (`librememo-enrich`), while [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) curates [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) ({v3_pools_label}, `50B` target, plus eventual V2 consolidation).",
+        "3. **Phase 3 — 10B-token architecture preview:** Publish a first public preview checkpoint of `LibreMemo_1.8B_E312.7M-642.0M` (`DDPLQwen4ExpForCausalLM`) once pretraining passes 10 billion tokens.",
         "4. **Phase 4 — 30B-token pretraining & post-training:** Finish the full 30B-token pretraining run, then post-training (Chunk-Level GRPO).",
         "",
+        "![LibreMemo V2 Ecosystem & Data Flow](docs/assets/ecosystem_pipeline.svg)",
+        "",
     ])
+    svg_txt = _render_status_overview_svg(
+        trained_b=trained_tokens_b,
+        packed_b=packed_tokens_b,
+        packed_n=packed_batches,
+        spec_b=clean_spec_tokens_b,
+        rows_n=clean_spec_rows,
+        shards_n=clean_spec_shards,
+        pkgs_n=clean_spec_pkgs,
+        langs_n=clean_spec_langs,
+        stats_updated=stats_updated,
+    )
     if not args.dry_run:
         (REPO_ROOT / "PROGRESS.md").write_text(progress_md, encoding="utf-8", newline="\n")
+        assets_dir = REPO_ROOT / "docs" / "assets"
+        assets_dir.mkdir(parents=True, exist_ok=True)
+        (assets_dir / "status_overview.svg").write_text(svg_txt, encoding="utf-8", newline="\n")
 
     mode_tag = "PROGRESS DRY-RUN OK" if args.dry_run else "PROGRESS OK"
     print(
