@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 540" width="1140" height="540" role="img">
   <title>Experimental Looped PLE Architecture (LibreMemo_1.8B_E312.7M-642.0M)</title>
-  <defs>
-  <marker id="arr_green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+  <defs><marker id="arr_green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
     <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#06840D"/>
   </marker>
   <marker id="arr_teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -17,9 +16,10 @@
   <marker id="arr_slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
     <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748B"/>
   </marker>
-</defs>
-  <rect x="1.0" y="1.0" width="1138.0" height="538.0" rx="16.0" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.5"/>
-  <rect x="1.0" y="1.0" width="1138.0" height="6.0" rx="3.0" fill="#06840D" stroke="none" stroke-width="1"/>
+  <clipPath id="card_clip"><rect x="1.0" y="1.0" width="1138.0" height="538.0" rx="16.0"/></clipPath></defs>
+  <rect x="1.0" y="1.0" width="1138.0" height="538.0" rx="16.0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+  <rect x="1.0" y="1.0" width="1138.0" height="7.0" fill="#06840D" clip-path="url(#card_clip)"/>
+  <rect x="1.0" y="1.0" width="1138.0" height="538.0" rx="16.0" fill="none" stroke="#E5E7EB" stroke-width="1.5"/>
   <text x="36.0" y="44.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="20.5" font-weight="700" fill="#111827" text-anchor="start">Experimental Architecture — LibreMemo_1.8B_E312.7M-642.0M</text>
   <text x="36.0" y="68.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#50596C" text-anchor="start">Testing Looped Per-Layer Embeddings (DDPLQwen4ExpForCausalLM): ~343.9M weights in VRAM, ~1.47B PLE tables in RAM / NVMe</text>
   <rect x="946.4" y="24.0" width="157.6" height="26.0" rx="13.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>

@@ -120,8 +120,9 @@ def _render_status_overview_svg(
 ) -> str:
     """Render the cdemy-styled status overview SVG (`docs/assets/status_overview.svg`) in pure stdlib."""
     els = [
-        '<rect x="1.0" y="1.0" width="1158.0" height="378.0" rx="16.0" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.5"/>',
-        '<rect x="1.0" y="1.0" width="1158.0" height="6.0" rx="3.0" fill="#06840D"/>',
+        '<rect x="1.0" y="1.0" width="1158.0" height="378.0" rx="16.0" fill="#FFFFFF"/>',
+        '<rect x="1.0" y="1.0" width="1158.0" height="7.0" fill="#06840D" clip-path="url(#card_clip)"/>',
+        '<rect x="1.0" y="1.0" width="1158.0" height="378.0" rx="16.0" fill="none" stroke="#E5E7EB" stroke-width="1.5"/>',
         '<rect x="890.0" y="22.0" width="234.0" height="28.0" rx="14.0" fill="#EEF9F0" stroke="#A6DDA9" stroke-width="1"/>',
         f'<text x="1007.0" y="40.0" font-family="{_FONT_SANS}" font-size="11.5" font-weight="600" fill="#06840D" text-anchor="middle">Open-Source R&amp;D · cdemy GmbH</text>',
         f'<text x="36.0" y="48.0" font-family="{_FONT_SANS}" font-size="28" font-weight="700" fill="#111827" text-anchor="start">LibreMemo V2</text>',
@@ -135,7 +136,7 @@ def _render_status_overview_svg(
             "Pretraining Progress (10B Preview Target)",
             f"{trained_b:.2f}B / 10.0B",
             min(1.0, max(0.0, trained_b / 10.0)),
-            f"{trained_b / 30.0 * 100:.1f}% of planned 30B run · updated {stats_updated}",
+            f"{trained_b / 30.0 * 100:.1f}% of 30B milestone · updated {stats_updated}",
             "#06840D",
         ),
         (
@@ -185,7 +186,7 @@ def _render_status_overview_svg(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 380" width="1160" height="380" role="img">\n'
         '  <title>LibreMemo V2 — Experimental Overview &amp; Current Progress</title>\n'
-        f'  <defs><marker id="arr_green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#06840D"/></marker></defs>\n'
+        f'  <defs><clipPath id="card_clip"><rect x="1.0" y="1.0" width="1158.0" height="378.0" rx="16.0"/></clipPath><marker id="arr_green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#06840D"/></marker></defs>\n'
         f'  {body}\n'
         '</svg>\n'
     )
