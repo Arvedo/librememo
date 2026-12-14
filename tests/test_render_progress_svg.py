@@ -298,20 +298,52 @@ def test_header_no_overlap_and_librememo_30b_auto_advance():
         select_librememo_target_and_shares,
     )
 
-    # 1. Auto-advance from 10B Preview -> 30B once 10B balanced mix hits 100%
-    target_b, shares = select_librememo_target_and_shares(specialist_b=6.343, nate_base_b=4.343)
+    # 1. Must STAY on 10B Preview when est. data >= 10B but packed_b < 10B or trained_b < 10B
+    target_pending, shares_pending = select_librememo_target_and_shares(
+        specialist_b=6.343,
+        nate_base_b=4.343,
+        packed_b=9.00,
+        trained_b=8.39,
+    )
+    assert target_pending == 10.0
+    lm_pending = render_librememo_svg(
+        specialist_b=6.343,
+        nate_base_b=4.343,
+        factory_b=6.639,
+        enr_units_merged=37,
+        enr_total_units=120,
+        packed_b=9.00,
+        trained_b=8.39,
+        active_target_b=target_pending,
+        macro_shares=shares_pending,
+        updated_utc="2026-12-14 13:20 UTC",
+    )
+    assert "10B Preview [Active]" in lm_pending
+    assert "9 / 10 Batches" in lm_pending
+    assert "10B Preview ✓" not in lm_pending
+    assert "30B [Active]" not in lm_pending
+    assert "Target Reached" not in lm_pending
+    _assert_no_header_title_pill_overlap(lm_pending)
+
+    # 2. Auto-advance from 10B Preview -> 30B ONLY once collected, packed >= 10B, AND trained >= 10B
+    target_b, shares = select_librememo_target_and_shares(
+        specialist_b=6.343,
+        nate_base_b=4.343,
+        packed_b=10.0,
+        trained_b=10.0,
+    )
     assert target_b == 30.0
     lm_30b = render_librememo_svg(
         specialist_b=6.343,
         nate_base_b=4.343,
         factory_b=6.58,
-        enr_units_merged=9,
+        enr_units_merged=37,
         enr_total_units=120,
-        packed_b=8.00,
-        trained_b=7.64,
+        packed_b=10.00,
+        trained_b=10.00,
         active_target_b=target_b,
         macro_shares=shares,
-        updated_utc="2026-12-14 01:45 UTC",
+        updated_utc="2026-12-14 13:20 UTC",
     )
     assert "30B [Active]" in lm_30b
     assert "10B Preview ✓" in lm_30b
@@ -321,15 +353,15 @@ def test_header_no_overlap_and_librememo_30b_auto_advance():
     assert "#1 Bottleneck — Contribute Here" in lm_30b
     _assert_no_header_title_pill_overlap(lm_30b)
 
-    # 2. Defensive guard: explicitly saturated 10B target must NOT display a red #1 Bottleneck at >100%
+    # 3. Defensive guard: explicitly saturated 10B target shows Target Reached ONLY when packed & trained >= 10B
     lm_10b_sat = render_librememo_svg(
         specialist_b=6.343,
         nate_base_b=4.20,
         factory_b=6.58,
         enr_units_merged=9,
         enr_total_units=120,
-        packed_b=8.00,
-        trained_b=7.64,
+        packed_b=10.00,
+        trained_b=10.00,
         active_target_b=10.0,
         updated_utc="2026-12-14 01:45 UTC",
     )

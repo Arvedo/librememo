@@ -683,7 +683,10 @@ def main() -> int:
     )
     nate_total_b = nate_tokens_b + v3_tokens_b
     active_collection_target_b, active_macro_shares = select_librememo_target_and_shares(
-        clean_spec_tokens_b, nate_total_b
+        clean_spec_tokens_b,
+        nate_total_b,
+        packed_b=packed_tokens_b,
+        trained_b=trained_tokens_b,
     )
     librememo_svg = render_librememo_svg(
         specialist_b=clean_spec_tokens_b,

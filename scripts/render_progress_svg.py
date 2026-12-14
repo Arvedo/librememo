@@ -106,12 +106,18 @@ def librememo_shares_for_target(target_b: float) -> Tuple[Tuple[str, str, float]
 def select_librememo_target_and_shares(
     specialist_b: float,
     nate_base_b: float,
+    *,
+    packed_b: Optional[float] = None,
+    trained_b: Optional[float] = None,
 ) -> Tuple[float, Tuple[Tuple[str, str, float], ...]]:
-    """Advance to the first LibreMemo milestone whose ratio-balanced mix is below 100%."""
+    """Advance to the first LibreMemo milestone not yet fully collected, packed, AND trained."""
     collected = {"specialist": float(specialist_b), "nate_base": float(nate_base_b)}
     for milestone_b, shares in LIBREMEMO_MILESTONE_LADDER:
         m = compute_composition_metrics(shares, collected, milestone_b)
-        if m["balanced_pct"] < 99.999:
+        data_ready = m["balanced_pct"] >= 99.999
+        packed_ready = packed_b is None or float(packed_b) >= milestone_b - 1e-6
+        trained_ready = trained_b is None or float(trained_b) >= milestone_b - 1e-6
+        if not (data_ready and packed_ready and trained_ready):
             return milestone_b, shares
     return LIBREMEMO_MILESTONE_LADDER[-1]
 
@@ -364,29 +370,40 @@ def _render_ladder_pills(
         cx += w + gap
 
 
-def _render_kpi_strip(els: List[str], metrics: Dict[str, Any], *, y: float = 112.0, target_label: str = "") -> None:
+def _render_kpi_strip(
+    els: List[str],
+    metrics: Dict[str, Any],
+    *,
+    y: float = 112.0,
+    target_label: str = "",
+    fourth_card_override: Optional[Tuple[str, str, str, str, str, str]] = None,
+) -> None:
     """Render the 4-card KPI strip (`Collected`, `Balanced Mix Now`, `Checkpoint Fill`, `#1 Bottleneck`)."""
     T = metrics["total_target"]
     t_lbl = target_label or (f"{T:.0f}B" if T >= 10 else f"{T:.1f}B")
     target_reached = metrics["balanced_pct"] >= 99.999 and metrics["bottleneck_deficit"] <= 1e-6
     fourth_card = (
-        (
-            "Checkpoint Target Status",
-            "Target Reached",
-            f"{_fmt_b(metrics['overflow_total'], signed=True)} overflow banked for next",
-            _COLOR_GREEN,
-            _COLOR_GREEN_BG,
-            _COLOR_GREEN_BORDER,
-        )
-        if target_reached
+        fourth_card_override
+        if fourth_card_override is not None
         else (
-            "#1 Bottleneck — Contribute Here",
-            metrics["bottleneck_label"],
-            f"{_fmt_b(metrics['bottleneck_collected'])} / {_fmt_b(metrics['bottleneck_target'])} "
-            f"({metrics['bottleneck_fill_pct']:.1f}% · {metrics['bottleneck_share_pct']:.0f}% share)",
-            _COLOR_BOTTLENECK_TEXT,
-            _COLOR_BOTTLENECK_BG,
-            _COLOR_BOTTLENECK_BORDER,
+            (
+                "Checkpoint Target Status",
+                "Target Reached",
+                f"{_fmt_b(metrics['overflow_total'], signed=True)} overflow banked for next",
+                _COLOR_GREEN,
+                _COLOR_GREEN_BG,
+                _COLOR_GREEN_BORDER,
+            )
+            if target_reached
+            else (
+                "#1 Bottleneck — Contribute Here",
+                metrics["bottleneck_label"],
+                f"{_fmt_b(metrics['bottleneck_collected'])} / {_fmt_b(metrics['bottleneck_target'])} "
+                f"({metrics['bottleneck_fill_pct']:.1f}% · {metrics['bottleneck_share_pct']:.0f}% share)",
+                _COLOR_BOTTLENECK_TEXT,
+                _COLOR_BOTTLENECK_BG,
+                _COLOR_BOTTLENECK_BORDER,
+            )
         )
     )
     cards = [
@@ -663,7 +680,7 @@ def render_librememo_svg(
 
     payload_for_hash = {
         "kind": "librememo_v2",
-        "render_v": 3,
+        "render_v": 4,
         "active_target_b": round(float(active_target_b), 4),
         "specialist_b": round(float(specialist_b), 4),
         "nate_base_b": round(float(nate_base_b), 4),
@@ -675,11 +692,18 @@ def render_librememo_svg(
     }
     payload_hash = compute_payload_sha256(payload_for_hash)
 
+    def _milestone_done(m_b: float) -> bool:
+        return (
+            active_target_b > m_b + 0.1
+            and float(packed_b) >= m_b - 1e-6
+            and float(trained_b) >= m_b - 1e-6
+        )
+
     ladder = [
-        ("10B Preview", abs(active_target_b - 10.0) < 0.1, active_target_b > 10.1),
-        ("30B", abs(active_target_b - 30.0) < 0.1, active_target_b > 30.1),
-        ("60B", abs(active_target_b - 60.0) < 0.1, active_target_b > 60.1),
-        ("90B", abs(active_target_b - 90.0) < 0.1, active_target_b > 90.1),
+        ("10B Preview", abs(active_target_b - 10.0) < 0.1, _milestone_done(10.0)),
+        ("30B", abs(active_target_b - 30.0) < 0.1, _milestone_done(30.0)),
+        ("60B", abs(active_target_b - 60.0) < 0.1, _milestone_done(60.0)),
+        ("90B", abs(active_target_b - 90.0) < 0.1, _milestone_done(90.0)),
     ]
     macro_y = 228.0
     row_h = 34.0
@@ -703,7 +727,27 @@ def render_librememo_svg(
     els.append('<line x1="36.0" y1="88.0" x2="1124.0" y2="88.0" stroke="#E5E7EB" stroke-width="1"/>')
 
     t_lbl = "10B Preview" if abs(active_target_b - 10.0) < 0.1 else f"{active_target_b:.0f}B"
-    _render_kpi_strip(els, metrics, y=104.0, target_label=t_lbl)
+    fourth_card_override: Optional[Tuple[str, str, str, str, str, str]] = None
+    if metrics["balanced_pct"] >= 99.999 and metrics["bottleneck_deficit"] <= 1e-6:
+        if float(packed_b) < active_target_b - 1e-6:
+            fourth_card_override = (
+                "Packing & Training Gate",
+                f"{int(round(packed_b))} / {int(round(active_target_b))} Batches",
+                f"{trained_b:.2f}B / {active_target_b:.0f}B trained · est. data ready",
+                _COLOR_AMBER,
+                "#FFFBEB",
+                "#FDE68A",
+            )
+        elif float(trained_b) < active_target_b - 1e-6:
+            fourth_card_override = (
+                "Training In Progress",
+                f"{trained_b:.2f}B / {active_target_b:.0f}B Trained",
+                f"{int(round(packed_b))} / {int(round(active_target_b))} batches packed ({100.0 * trained_b / active_target_b:.1f}%)",
+                _COLOR_BANKED,
+                _COLOR_BANKED_BG,
+                _COLOR_BANKED_BORDER,
+            )
+    _render_kpi_strip(els, metrics, y=104.0, target_label=t_lbl, fourth_card_override=fourth_card_override)
     _render_composition_rows(els, metrics, start_y=macro_y, row_h=row_h)
 
     # Sub-streams section
