@@ -12,16 +12,16 @@ Live snapshot of our dataset generation and pretraining progress for our experim
 
 - **Pretraining (LibreMemo 1.8B):** 8.64B / 10.0B tokens toward the public architecture preview (30B full pretraining run).
 - **Packed batches (`batch_01..batch_09`):** 9.00B real tokens ready.
-- **Synthetic factory:** 6.74B est. tokens across 7,689 merged packages (3 contributors).
+- **Synthetic factory:** 6.77B est. tokens across 7,700 merged packages (3 contributors).
 - **Wave-8B enrichment (`enrichment_needed/units/`):** 37 / 120 units merged (6,944 / 30,000 rows, 1 contributor).
 
-Updated: 2026-12-14 17:38 UTC
+Updated: 2026-12-14 18:11 UTC
 
 | Stream | Current Volume | Progress | Link |
 | :--- | :---: | :--- | :--- |
 | Packed training dataset (`batch_01..batch_09`) | 9.00B real tokens (9 × 1B batches) | `[##################--] 90.0%` to 10B preview | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
 | LibreMemo 1.8B pretraining | 8.64B / 10.0B preview (30B full) | `[#################---] 86.4%` (28.8% of 30B) | Architecture preview checkpoint at 10B tokens |
-| Synthetic specialist factory (`pkg >= 1000`) | 6.74B est. tokens (7,689 pkgs, 3,024,741 rows) | 3 contributors | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
+| Synthetic specialist factory (`pkg >= 1000`) | 6.77B est. tokens (7,700 pkgs, 3,027,695 rows) | 3 contributors | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
 | Wave-8B blind-chat enrichment | 37 / 120 units (6,944 / 30,000 rows) | `[######--------------] 30.8%` (1 contributor) | [`enrichment_needed/`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory/tree/main/enrichment_needed) |
 | Filtered specialist split | 6.70B est. tokens (3,010,149 rows) | Deduplicated & linted | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
 | General multilingual / STEM corpus (`V2` -> `V3`) | 4.20B est. (`V2`, 188 shards) + `V3` (6 shards · 0.143B) | Dynamic `V2` (`B01`–`B09`); `V3` curating w/ `nate-judge` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) · [`nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) |
