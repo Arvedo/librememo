@@ -24,6 +24,7 @@ try:
         render_librememo_svg,
         render_nate_v3_svg,
         render_synth_factory_svg,
+        select_librememo_target_and_shares,
         write_svg_if_changed,
     )
 except ImportError:  # pragma: no cover - direct `python scripts/update_progress.py` execution
@@ -33,6 +34,7 @@ except ImportError:  # pragma: no cover - direct `python scripts/update_progress
         render_librememo_svg,
         render_nate_v3_svg,
         render_synth_factory_svg,
+        select_librememo_target_and_shares,
         write_svg_if_changed,
     )
 
@@ -679,16 +681,21 @@ def main() -> int:
         langs_n=clean_spec_langs,
         stats_updated=stats_updated,
     )
+    nate_total_b = nate_tokens_b + v3_tokens_b
+    active_collection_target_b, active_macro_shares = select_librememo_target_and_shares(
+        clean_spec_tokens_b, nate_total_b
+    )
     librememo_svg = render_librememo_svg(
         specialist_b=clean_spec_tokens_b,
-        nate_base_b=nate_tokens_b,
+        nate_base_b=nate_total_b,
         factory_b=factory_tokens / 1e9,
         enr_units_merged=enr_units_merged,
         enr_total_units=enr_total_units,
         packed_b=packed_tokens_b,
         trained_b=trained_tokens_b,
-        active_target_b=preview_target_b,
+        active_target_b=active_collection_target_b,
         updated_utc=now_utc,
+        macro_shares=active_macro_shares,
     )
     nate_v3_svg = render_nate_v3_svg(
         collected_by_pillar=v3_stats["by_pillar_b"],

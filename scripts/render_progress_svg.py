@@ -72,6 +72,49 @@ LIBREMEMO_10B_MACRO_SHARES: Tuple[Tuple[str, str, float], ...] = (
     ("nate_base", "Nate Base (Multi + STEM)", 0.384),
 )
 
+LIBREMEMO_30B_MACRO_SHARES: Tuple[Tuple[str, str, float], ...] = (
+    ("specialist", "Specialist (Memory + Title)", 23.63 / 30.0),
+    ("nate_base", "Nate Base (Multi + STEM)", 6.37 / 30.0),
+)
+
+LIBREMEMO_60B_MACRO_SHARES: Tuple[Tuple[str, str, float], ...] = (
+    ("specialist", "Specialist (Memory + Title)", 49.58 / 60.0),
+    ("nate_base", "Nate Base (Multi + STEM)", 10.42 / 60.0),
+)
+
+LIBREMEMO_90B_MACRO_SHARES: Tuple[Tuple[str, str, float], ...] = (
+    ("specialist", "Specialist (Memory + Title)", 75.53 / 90.0),
+    ("nate_base", "Nate Base (Multi + STEM)", 14.47 / 90.0),
+)
+
+LIBREMEMO_MILESTONE_LADDER: Tuple[Tuple[float, Tuple[Tuple[str, str, float], ...]], ...] = (
+    (10.0, LIBREMEMO_10B_MACRO_SHARES),
+    (30.0, LIBREMEMO_30B_MACRO_SHARES),
+    (60.0, LIBREMEMO_60B_MACRO_SHARES),
+    (90.0, LIBREMEMO_90B_MACRO_SHARES),
+)
+
+
+def librememo_shares_for_target(target_b: float) -> Tuple[Tuple[str, str, float], ...]:
+    """Return canonical macro shares for a LibreMemo V2 milestone (`10B`, `30B`, `60B`, `90B`)."""
+    for milestone_b, shares in LIBREMEMO_MILESTONE_LADDER:
+        if abs(float(target_b) - milestone_b) < 0.5:
+            return shares
+    return LIBREMEMO_30B_MACRO_SHARES if float(target_b) > 15.0 else LIBREMEMO_10B_MACRO_SHARES
+
+
+def select_librememo_target_and_shares(
+    specialist_b: float,
+    nate_base_b: float,
+) -> Tuple[float, Tuple[Tuple[str, str, float], ...]]:
+    """Advance to the first LibreMemo milestone whose ratio-balanced mix is below 100%."""
+    collected = {"specialist": float(specialist_b), "nate_base": float(nate_base_b)}
+    for milestone_b, shares in LIBREMEMO_MILESTONE_LADDER:
+        m = compute_composition_metrics(shares, collected, milestone_b)
+        if m["balanced_pct"] < 99.999:
+            return milestone_b, shares
+    return LIBREMEMO_MILESTONE_LADDER[-1]
+
 
 def _esc(val: Any) -> str:
     return html.escape(str(val), quote=True)
@@ -281,24 +324,38 @@ def _svg_defs(total_h: int) -> str:
 
 def _render_ladder_pills(
     els: List[str],
-    steps: Sequence[Tuple[str, bool]],
+    steps: Sequence[Tuple[Any, ...]],
     *,
     right_x: float = 1124.0,
     y: float = 24.0,
 ) -> None:
-    """Render right-aligned checkpoint ladder pills (`5B [Active] · 50B · 100B · 250B`)."""
-    pill_specs: List[Tuple[str, float, bool]] = []
-    for label, active in steps:
-        txt = f"{label} [Active]" if active else label
+    """Render right-aligned checkpoint ladder pills (`10B ✓ · 30B [Active] · 60B · 90B`).
+
+    Each entry is `(label, active)` or `(label, active, completed)`.
+    """
+    pill_specs: List[Tuple[str, float, bool, bool]] = []
+    for entry in steps:
+        label = str(entry[0])
+        active = bool(entry[1])
+        done = bool(entry[2]) if len(entry) > 2 else False
+        if active:
+            txt = f"{label} [Active]"
+        elif done:
+            txt = f"{label} ✓"
+        else:
+            txt = label
         w = max(54.0, len(txt) * 7.2 + 20.0)
-        pill_specs.append((txt, w, active))
+        pill_specs.append((txt, w, active, done))
     gap = 8.0
-    total_w = sum(w for _, w, _ in pill_specs) + gap * max(0, len(pill_specs) - 1)
+    total_w = sum(w for _, w, _, _ in pill_specs) + gap * max(0, len(pill_specs) - 1)
     cx = right_x - total_w
-    for txt, w, active in pill_specs:
-        fill = _COLOR_GREEN if active else "#F9FAFB"
-        stroke = _COLOR_GREEN if active else "#D1D5DB"
-        tfill = "#FFFFFF" if active else "#374151"
+    for txt, w, active, done in pill_specs:
+        if active:
+            fill, stroke, tfill = _COLOR_GREEN, _COLOR_GREEN, "#FFFFFF"
+        elif done:
+            fill, stroke, tfill = _COLOR_GREEN_BG, _COLOR_GREEN_BORDER, _COLOR_GREEN
+        else:
+            fill, stroke, tfill = "#F9FAFB", "#D1D5DB", "#374151"
         els.append(f'<rect x="{cx:.1f}" y="{y:.1f}" width="{w:.1f}" height="24.0" rx="12.0" fill="{fill}" stroke="{stroke}" stroke-width="1"/>')
         els.append(
             f'<text x="{cx + w / 2.0:.1f}" y="{y + 16.0:.1f}" font-family="{_FONT_SANS}" '
@@ -311,6 +368,27 @@ def _render_kpi_strip(els: List[str], metrics: Dict[str, Any], *, y: float = 112
     """Render the 4-card KPI strip (`Collected`, `Balanced Mix Now`, `Checkpoint Fill`, `#1 Bottleneck`)."""
     T = metrics["total_target"]
     t_lbl = target_label or (f"{T:.0f}B" if T >= 10 else f"{T:.1f}B")
+    target_reached = metrics["balanced_pct"] >= 99.999 and metrics["bottleneck_deficit"] <= 1e-6
+    fourth_card = (
+        (
+            "Checkpoint Target Status",
+            "Target Reached",
+            f"{_fmt_b(metrics['overflow_total'], signed=True)} overflow banked for next",
+            _COLOR_GREEN,
+            _COLOR_GREEN_BG,
+            _COLOR_GREEN_BORDER,
+        )
+        if target_reached
+        else (
+            "#1 Bottleneck — Contribute Here",
+            metrics["bottleneck_label"],
+            f"{_fmt_b(metrics['bottleneck_collected'])} / {_fmt_b(metrics['bottleneck_target'])} "
+            f"({metrics['bottleneck_fill_pct']:.1f}% · {metrics['bottleneck_share_pct']:.0f}% share)",
+            _COLOR_BOTTLENECK_TEXT,
+            _COLOR_BOTTLENECK_BG,
+            _COLOR_BOTTLENECK_BORDER,
+        )
+    )
     cards = [
         (
             "Total Collected",
@@ -336,15 +414,7 @@ def _render_kpi_strip(els: List[str], metrics: Dict[str, Any], *, y: float = 112
             _COLOR_BANKED_BG,
             _COLOR_BANKED_BORDER,
         ),
-        (
-            "#1 Bottleneck — Contribute Here",
-            metrics["bottleneck_label"],
-            f"{_fmt_b(metrics['bottleneck_collected'])} / {_fmt_b(metrics['bottleneck_target'])} "
-            f"({metrics['bottleneck_fill_pct']:.1f}% · {metrics['bottleneck_share_pct']:.0f}% share)",
-            _COLOR_BOTTLENECK_TEXT,
-            _COLOR_BOTTLENECK_BG,
-            _COLOR_BOTTLENECK_BORDER,
-        ),
+        fourth_card,
     ]
     cw, gap = 257.0, 20.0
     for i, (title, val, sub, fg, bg, bdr) in enumerate(cards):
@@ -393,9 +463,10 @@ def _render_composition_rows(
         f'font-size="11" font-weight="700" fill="#6B7280" text-anchor="start">COLLECTED / TARGET · STATUS</text>'
     )
 
+    target_reached = metrics["balanced_pct"] >= 99.999 and metrics["bottleneck_deficit"] <= 1e-6
     for idx, cat in enumerate(cats):
         ry = start_y + idx * row_h
-        is_bn = bool(cat["is_bottleneck"])
+        is_bn = bool(cat["is_bottleneck"]) and not target_reached and cat["needed"] > 1e-6
         if idx % 2 == 0:
             els.append(f'<rect x="36.0" y="{ry:.1f}" width="1088.0" height="{row_h - 4.0:.1f}" rx="6.0" fill="#F9FAFB"/>')
 
@@ -583,15 +654,16 @@ def render_librememo_svg(
     trained_b: float,
     active_target_b: float = 10.0,
     updated_utc: str = "",
-    macro_shares: Sequence[Tuple[str, str, float]] = LIBREMEMO_10B_MACRO_SHARES,
+    macro_shares: Optional[Sequence[Tuple[str, str, float]]] = None,
 ) -> str:
     """Render `docs/assets/progress_librememo.svg` (Macro mix + sub-streams + packed/trained strip)."""
+    eff_shares = macro_shares if macro_shares is not None else librememo_shares_for_target(active_target_b)
     collected_macro = {"specialist": float(specialist_b), "nate_base": float(nate_base_b)}
-    metrics = compute_composition_metrics(macro_shares, collected_macro, active_target_b)
+    metrics = compute_composition_metrics(eff_shares, collected_macro, active_target_b)
 
     payload_for_hash = {
         "kind": "librememo_v2",
-        "render_v": 2,
+        "render_v": 3,
         "active_target_b": round(float(active_target_b), 4),
         "specialist_b": round(float(specialist_b), 4),
         "nate_base_b": round(float(nate_base_b), 4),
@@ -604,10 +676,10 @@ def render_librememo_svg(
     payload_hash = compute_payload_sha256(payload_for_hash)
 
     ladder = [
-        ("10B Preview", abs(active_target_b - 10.0) < 0.1),
-        ("30B", abs(active_target_b - 30.0) < 0.1),
-        ("60B", False),
-        ("90B", False),
+        ("10B Preview", abs(active_target_b - 10.0) < 0.1, active_target_b > 10.1),
+        ("30B", abs(active_target_b - 30.0) < 0.1, active_target_b > 30.1),
+        ("60B", abs(active_target_b - 60.0) < 0.1, active_target_b > 60.1),
+        ("90B", abs(active_target_b - 90.0) < 0.1, active_target_b > 90.1),
     ]
     macro_y = 228.0
     row_h = 34.0
@@ -620,7 +692,7 @@ def render_librememo_svg(
         f'<rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0" fill="#FFFFFF"/>',
         '<rect x="1.0" y="1.0" width="1158.0" height="7.0" fill="#06840D" clip-path="url(#card_clip)"/>',
         f'<rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0" fill="none" stroke="#E5E7EB" stroke-width="1.5"/>',
-        f'<text x="36.0" y="44.0" font-family="{_FONT_SANS}" font-size="22" font-weight="700" fill="#111827" text-anchor="start">LibreMemo V2 — Dataset Composition &amp; Pretraining Progress</text>',
+        f'<text x="36.0" y="44.0" font-family="{_FONT_SANS}" font-size="20" font-weight="700" fill="#111827" text-anchor="start">LibreMemo V2 — Dataset Composition &amp; Pretraining Progress</text>',
         f'<text x="36.0" y="68.0" font-family="{_FONT_SANS}" font-size="13" font-weight="400" fill="#50596C" text-anchor="start">Needed vs. Collected vs. Ratio-Balanced Usable across Specialist &amp; Nate Base streams</text>',
     ]
     _render_ladder_pills(els, ladder, right_x=1124.0, y=22.0)
@@ -639,13 +711,14 @@ def render_librememo_svg(
         f'<text x="36.0" y="{sub_y:.1f}" font-family="{_FONT_SANS}" '
         f'font-size="11" font-weight="700" fill="#6B7280" text-anchor="start">SUB-STREAMS</text>'
     )
+    spec_target_b = next((c["target"] for c in metrics["categories"] if c["key"] == "specialist"), 6.16)
     enr_denom = max(1, enr_total_units) if enr_total_units > 0 else 120
     enr_pct = min(100.0, 100.0 * enr_units_merged / enr_denom)
-    fac_pct = min(100.0, 100.0 * factory_b / 6.16)
+    fac_pct = min(100.0, 100.0 * factory_b / max(1e-6, spec_target_b))
     sub_cards = [
         (
             "Synthetic Factory (Teacher)",
-            f"{factory_b:.2f}B est. tok ({fac_pct:.1f}% of 6.16B)",
+            f"{factory_b:.2f}B est. tok ({fac_pct:.1f}% of {spec_target_b:.2f}B)",
             fac_pct / 100.0,
             _COLOR_GREEN,
             "",
@@ -684,21 +757,32 @@ def render_librememo_svg(
                 f'font-size="9.5" font-weight="700" fill="{_COLOR_BOTTLENECK_TEXT}" text-anchor="middle">{_esc(badge)}</text>'
             )
 
-    # Packed & Trained Progress Strip
-    packed_pct = min(100.0, max(0.0, 100.0 * packed_b / max(1e-6, active_target_b)))
-    trained_pct = min(100.0, max(0.0, 100.0 * trained_b / max(1e-6, active_target_b)))
+    # Packed & Trained Progress Strip (track immediate 10B preview release until trained >= 10B)
+    train_target_b = 10.0 if trained_b < 10.0 else active_target_b
+    packed_pct = min(100.0, max(0.0, 100.0 * packed_b / max(1e-6, train_target_b)))
+    trained_pct = min(100.0, max(0.0, 100.0 * trained_b / max(1e-6, train_target_b)))
+    packed_sub = (
+        f"{100.0 * packed_b / active_target_b:.1f}% of {active_target_b:.0f}B target · 1B real tokens per verified rolling batch"
+        if active_target_b > train_target_b + 0.1
+        else "1B real tokens per verified rolling batch"
+    )
+    trained_sub = (
+        f"{100.0 * trained_b / active_target_b:.1f}% of {active_target_b:.0f}B target · Roadmap: 30B -> exp. post-training -> 60B / 90B"
+        if active_target_b > train_target_b + 0.1
+        else "Roadmap: 30B -> small exp. post-training -> 60B / 90B"
+    )
     strip_cards = [
         (
             "Packed Batches Ready",
-            f"{packed_b:.2f}B / {active_target_b:.1f}B ({packed_pct:.1f}%)",
-            "1B real tokens per verified rolling batch",
+            f"{packed_b:.2f}B / {train_target_b:.1f}B ({packed_pct:.1f}%)",
+            packed_sub,
             packed_pct / 100.0,
             "#0F766E",
         ),
         (
             "Pretraining (1.8B)",
-            f"{trained_b:.2f}B / {active_target_b:.1f}B ({trained_pct:.1f}%)",
-            "Roadmap: 30B -> small exp. post-training -> 60B / 90B",
+            f"{trained_b:.2f}B / {train_target_b:.1f}B ({trained_pct:.1f}%)",
+            trained_sub,
             trained_pct / 100.0,
             _COLOR_GREEN,
         ),
@@ -776,7 +860,7 @@ def render_synth_factory_svg(
 
     payload_for_hash = {
         "kind": "synth_factory",
-        "render_v": 1,
+        "render_v": 2,
         "std_done": int(std_done),
         "std_total": int(std_total),
         "long_done": int(long_done),
@@ -795,9 +879,9 @@ def render_synth_factory_svg(
 
     ladder = [
         ("Teacher Queue", True),
-        ("Wave-8B Enrich", False),
-        ("10B Preview", False),
-        ("30B Target", False),
+        ("Wave-8B", False),
+        ("10B", False),
+        ("30B", False),
     ]
     rows_y = 228.0
     row_h = 38.0
@@ -811,7 +895,7 @@ def render_synth_factory_svg(
         f'<rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0" fill="#FFFFFF"/>',
         '<rect x="1.0" y="1.0" width="1158.0" height="7.0" fill="#06840D" clip-path="url(#card_clip)"/>',
         f'<rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0" fill="none" stroke="#E5E7EB" stroke-width="1.5"/>',
-        f'<text x="36.0" y="44.0" font-family="{_FONT_SANS}" font-size="22" font-weight="700" fill="#111827" text-anchor="start">arvedo/librememo-v2-synth-factory — Live Work-Queue Progress</text>',
+        f'<text x="36.0" y="44.0" font-family="{_FONT_SANS}" font-size="20" font-weight="700" fill="#111827" text-anchor="start">arvedo/librememo-v2-synth-factory — Work Queue</text>',
         f'<text x="36.0" y="68.0" font-family="{_FONT_SANS}" font-size="13" font-weight="400" fill="#50596C" text-anchor="start">'
         f'{_esc(f"Distributed Teacher & Wave-8B queue · {merged_pkgs:,} / {total_pkgs:,} pkgs · {int(factory_rows):,} rows · {contrib_lbl}")}</text>',
     ]

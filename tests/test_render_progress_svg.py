@@ -266,3 +266,102 @@ def test_render_synth_factory_svg_and_hash_stability():
     assert ET.fromstring(svg_ultra_bn).tag.endswith("svg")
     assert "Ultra-LongCtx (32k-110k ctx)" in svg_ultra_bn
 
+
+def _assert_no_header_title_pill_overlap(svg_text: str) -> None:
+    """Verify the top-left header title cannot collide with right-aligned ladder pills."""
+    root = ET.fromstring(svg_text)
+    ns = "{http://www.w3.org/2000/svg}"
+    title_el = next(
+        el
+        for el in root.findall(f"{ns}text")
+        if el.attrib.get("x") == "36.0" and el.attrib.get("y") == "44.0"
+    )
+    title_txt = title_el.text or ""
+    font_size = float(title_el.attrib["font-size"])
+    # Conservative upper bound for bold sans-serif glyph advance (~0.60 * font_size per char)
+    est_title_right = 36.0 + len(title_txt) * font_size * 0.60
+    pill_xs = [
+        float(el.attrib["x"])
+        for el in root.findall(f"{ns}rect")
+        if el.attrib.get("y") == "22.0" and el.attrib.get("height") == "24.0"
+    ]
+    assert pill_xs, "Expected header ladder pills at y=22.0"
+    assert est_title_right + 24.0 <= min(pill_xs), (
+        f"Header title {title_txt!r} (est right={est_title_right:.1f}) overlaps "
+        f"leftmost pill at x={min(pill_xs):.1f}"
+    )
+
+
+def test_header_no_overlap_and_librememo_30b_auto_advance():
+    from scripts.render_progress_svg import (
+        render_synth_factory_svg,
+        select_librememo_target_and_shares,
+    )
+
+    # 1. Auto-advance from 10B Preview -> 30B once 10B balanced mix hits 100%
+    target_b, shares = select_librememo_target_and_shares(specialist_b=6.343, nate_base_b=4.343)
+    assert target_b == 30.0
+    lm_30b = render_librememo_svg(
+        specialist_b=6.343,
+        nate_base_b=4.343,
+        factory_b=6.58,
+        enr_units_merged=9,
+        enr_total_units=120,
+        packed_b=8.00,
+        trained_b=7.64,
+        active_target_b=target_b,
+        macro_shares=shares,
+        updated_utc="2026-12-14 01:45 UTC",
+    )
+    assert "30B [Active]" in lm_30b
+    assert "10B Preview ✓" in lm_30b
+    assert "6.34B / 23.63B (26.8%)" in lm_30b
+    assert "of 23.63B)" in lm_30b
+    assert "of 6.16B)" not in lm_30b
+    assert "#1 Bottleneck — Contribute Here" in lm_30b
+    _assert_no_header_title_pill_overlap(lm_30b)
+
+    # 2. Defensive guard: explicitly saturated 10B target must NOT display a red #1 Bottleneck at >100%
+    lm_10b_sat = render_librememo_svg(
+        specialist_b=6.343,
+        nate_base_b=4.20,
+        factory_b=6.58,
+        enr_units_merged=9,
+        enr_total_units=120,
+        packed_b=8.00,
+        trained_b=7.64,
+        active_target_b=10.0,
+        updated_utc="2026-12-14 01:45 UTC",
+    )
+    assert "Target Reached" in lm_10b_sat
+    assert "#1 Bottleneck — Contribute Here" not in lm_10b_sat
+    _assert_no_header_title_pill_overlap(lm_10b_sat)
+
+    # 3. Synth factory header must have generous clearance from right-aligned pills
+    sf_svg = render_synth_factory_svg(
+        std_done=6886,
+        std_total=7045,
+        long_done=598,
+        long_total=1376,
+        ultra_done=85,
+        ultra_total=897,
+        enr_done=9,
+        enr_total=120,
+        factory_b=6.58,
+        factory_rows=2985362,
+        n_contributors=3,
+        enr_rows_accepted=1750,
+        enr_unit_rows=30000,
+        updated_utc="2026-12-14 01:45 UTC",
+    )
+    _assert_no_header_title_pill_overlap(sf_svg)
+
+    # 4. Nate-v3 header must also have generous clearance
+    nv3_svg = render_nate_v3_svg(
+        collected_by_pillar={k: 0.0 for k, _, _ in NATE_V3_RECOMMENDED_50B_SHARES},
+        active_target_b=5.0,
+        updated_utc="2026-12-14 01:45 UTC",
+    )
+    _assert_no_header_title_pill_overlap(nv3_svg)
+
+
