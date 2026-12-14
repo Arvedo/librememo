@@ -202,3 +202,67 @@ def test_render_distribution_and_ecosystem_pipeline_updates():
     assert ET.fromstring(updated_eco).tag.endswith("svg")
     assert "Pretraining: 6.29B / 10B preview" in updated_eco
     assert "50B target · 5 shards (0.13B)" in updated_eco
+
+
+def test_render_synth_factory_svg_and_hash_stability():
+    from scripts.render_progress_svg import extract_payload_sha256, render_synth_factory_svg
+
+    svg1 = render_synth_factory_svg(
+        std_done=6886,
+        std_total=7045,
+        long_done=598,
+        long_total=1376,
+        ultra_done=85,
+        ultra_total=897,
+        enr_done=8,
+        enr_total=120,
+        factory_b=6.58,
+        factory_rows=2985362,
+        n_contributors=3,
+        enr_rows_accepted=1551,
+        enr_unit_rows=30000,
+        updated_utc="2026-12-14 01:00 UTC",
+    )
+    svg2 = render_synth_factory_svg(
+        std_done=6886,
+        std_total=7045,
+        long_done=598,
+        long_total=1376,
+        ultra_done=85,
+        ultra_total=897,
+        enr_done=8,
+        enr_total=120,
+        factory_b=6.58,
+        factory_rows=2985362,
+        n_contributors=3,
+        enr_rows_accepted=1551,
+        enr_unit_rows=30000,
+        updated_utc="2026-12-14 07:00 UTC",
+    )
+    root = ET.fromstring(svg1)
+    assert root.tag.endswith("svg")
+    assert extract_payload_sha256(svg1) == extract_payload_sha256(svg2)
+    assert "arvedo/librememo-v2-synth-factory" in svg1
+    assert "6,886 / 7,045 pkgs (97.7%)" in svg1
+    assert "85 / 897 pkgs (9.5%)" in svg1
+    assert "8 / 120 units (6.7%)" in svg1
+    assert "Wave-8B Blind Enrichment" in svg1
+    assert "#1 Bottleneck" in svg1
+
+    svg_ultra_bn = render_synth_factory_svg(
+        std_done=6886,
+        std_total=7045,
+        long_done=598,
+        long_total=1376,
+        ultra_done=85,
+        ultra_total=897,
+        enr_done=100,
+        enr_total=120,
+        factory_b=6.58,
+        factory_rows=2985362,
+        n_contributors=3,
+        updated_utc="2026-12-14 01:00 UTC",
+    )
+    assert ET.fromstring(svg_ultra_bn).tag.endswith("svg")
+    assert "Ultra-LongCtx (32k-110k ctx)" in svg_ultra_bn
+

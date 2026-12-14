@@ -23,6 +23,7 @@ try:
         _fmt_b,
         render_librememo_svg,
         render_nate_v3_svg,
+        render_synth_factory_svg,
         write_svg_if_changed,
     )
 except ImportError:  # pragma: no cover - direct `python scripts/update_progress.py` execution
@@ -31,6 +32,7 @@ except ImportError:  # pragma: no cover - direct `python scripts/update_progress
         _fmt_b,
         render_librememo_svg,
         render_nate_v3_svg,
+        render_synth_factory_svg,
         write_svg_if_changed,
     )
 
@@ -254,7 +256,7 @@ def _fetch_nate_v3_stats(api: HfApi, *, fallback_shards: int) -> Dict[str, Any]:
         return {
             "total_tokens_b": sum(by_pillar_b.values()),
             "total_rows": int(stats.get("total_rows") or 0),
-            "total_shards": int(stats.get("total_shards") or fallback_shards),
+            "total_shards": max(int(stats.get("total_shards") or 0), int(fallback_shards)),
             "by_pillar_b": by_pillar_b,
             "active_target_b": float(stats.get("active_target_b") or 5.0),
             "source": "CORPUS_STATS.json",
@@ -319,6 +321,46 @@ def _strip_utc_lines(text: str) -> str:
     text = re.sub(r"updated \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC", "updated <UTC>", text)
     text = re.sub(r"Live DATASET_STATS\.json \(\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC\)", "Live DATASET_STATS.json (<UTC>)", text)
     return text
+
+
+def _fetch_synth_factory_queue_breakdown(api: HfApi) -> Dict[str, int]:
+    """Count open vs. merged Teacher packages across standard, longctx, and ultra-longctx tiers."""
+    counts = {
+        "std_done": 0,
+        "std_total": 0,
+        "long_done": 0,
+        "long_total": 0,
+        "ultra_done": 0,
+        "ultra_total": 0,
+    }
+    try:
+        mf = _fetch_json(FACTORY_REPO, "manifest.json")
+        pkgs = mf.get("packages") if isinstance(mf, dict) else None
+        if not isinstance(pkgs, list) or not pkgs:
+            return counts
+        sub_ids = {
+            Path(f).stem
+            for f in api.list_repo_files(FACTORY_REPO, repo_type="dataset")
+            if f.startswith("submissions/") and f.endswith(".parquet")
+        }
+        for pkg in pkgs:
+            if not isinstance(pkg, dict):
+                continue
+            pid = str(pkg.get("pkg_id") or "")
+            tier = str(pkg.get("tier") or "standard")
+            max_in = int(pkg.get("max_input_tokens") or 0)
+            if tier == "standard":
+                key = "std"
+            elif max_in > 32768:
+                key = "ultra"
+            else:
+                key = "long"
+            counts[f"{key}_total"] += 1
+            if pid and pid in sub_ids:
+                counts[f"{key}_done"] += 1
+    except Exception:
+        pass
+    return counts
 
 
 def _render_training_data_distribution_svg(
@@ -490,6 +532,7 @@ def main() -> int:
     units_mf = _fetch_json(FACTORY_REPO, "enrichment_needed/units_manifest.json")
     raw_enr_mf = {} if units_mf else _fetch_json(FACTORY_REPO, "enrichment_needed/enrichment_manifest.json")
     enr_total_units, enr_unit_rows, enr_raw_rows = _parse_enrichment_queue(units_mf, raw_enr_mf)
+    factory_queue = _fetch_synth_factory_queue_breakdown(api)
 
     train_stats = _fetch_json(TRAINING_REPO, "DATASET_STATS.json")
     packed_batches = int(train_stats.get("packed_batches_ready") or 8)
@@ -590,6 +633,8 @@ def main() -> int:
         "",
         "![LibreMemo V2 — Needed vs. Collected vs. Usable Progress](docs/assets/progress_librememo.svg)",
         "",
+        "![arvedo/librememo-v2-synth-factory — Live Work-Queue Progress](docs/assets/progress_synth_factory.svg)",
+        "",
         "![arvedo/nate-base-v3 — 10-Pillar Composition Progress](docs/assets/progress_nate_v3.svg)",
         "",
         f"- **Pretraining (LibreMemo 1.8B):** {trained_tokens_b:.2f}B / {preview_target_b:.1f}B tokens toward the public architecture preview ({full_target_b:.0f}B full pretraining run).",
@@ -653,6 +698,22 @@ def main() -> int:
         total_rows=v3_rows,
         admitted_pools=v3_total_pools,
     )
+    synth_factory_svg = render_synth_factory_svg(
+        std_done=factory_queue["std_done"],
+        std_total=factory_queue["std_total"],
+        long_done=factory_queue["long_done"],
+        long_total=factory_queue["long_total"],
+        ultra_done=factory_queue["ultra_done"],
+        ultra_total=factory_queue["ultra_total"],
+        enr_done=enr_units_merged,
+        enr_total=enr_total_units,
+        factory_b=factory_tokens / 1e9,
+        factory_rows=factory_rows,
+        n_contributors=n_contributors,
+        enr_rows_accepted=enr_rows_accepted,
+        enr_unit_rows=enr_unit_rows,
+        updated_utc=now_utc,
+    )
     dist_svg = (
         _render_training_data_distribution_svg(
             train_stats,
@@ -669,6 +730,7 @@ def main() -> int:
         assets_dir = REPO_ROOT / "docs" / "assets"
         assets_dir.mkdir(parents=True, exist_ok=True)
         write_svg_if_changed(assets_dir / "progress_librememo.svg", librememo_svg)
+        write_svg_if_changed(assets_dir / "progress_synth_factory.svg", synth_factory_svg)
         write_svg_if_changed(assets_dir / "progress_nate_v3.svg", nate_v3_svg)
 
         progress_fp = REPO_ROOT / "PROGRESS.md"

@@ -9,7 +9,7 @@ description: Guide contributors to LibreMemo V2 (LibreMemo_1.8B_E312.7M-642.0M) 
 
 **LibreMemo V2** is an independent, open-source research project (developed and sponsored by [cdemy GmbH](https://cdemy.de/), `arved_oberstrass@cdemy.de`) building **`LibreMemo_1.8B_E312.7M-642.0M`** (`DDPLQwen4ExpForCausalLM`), an NVMe-offloaded Looped Per-Layer Embeddings (Looped-PLE) specialist model for **LibreChat memory updates (`set_memory`, `delete_memory`) and 28-language conversation titles** at native `131,072` context.
 
-- **Pretraining scale:** `10B`-token public architecture preview (`B01`–`B08` packed = `8.00B` tokens, `5.62B+` trained) toward a full `30B`-token pretraining run.
+- **Pretraining scale:** `10B`-token public architecture preview (`B01`–`B08` packed = `8.00B` tokens; see [`PROGRESS.md`](../../PROGRESS.md) for live trained-token & factory counters) toward a full `30B`-token pretraining run.
 - **Unofficial disclaimer:** LibreMemo is an independent, unofficial research project and is **not affiliated with, endorsed by, or released by** Alibaba, the Qwen Team, Tencent, Perplexity AI, DeepSeek, OpenAI, Mistral AI, AllenAI, or Hugging Face. Builds atop Apache-2.0 `Qwen4Exp` (`GatedDeltaNet`, `QSA`, `mHC`, `SparseMoE`, `PLE`), Apache-2.0 `tencent/Hy-Memory-30B-A3B`, and Apache-2.0 `perplexity-ai/pplx-decider-flash-v1.3`.
 
 | Role | Repository | License | Purpose |

@@ -735,3 +735,223 @@ def render_librememo_svg(
         f"  {body}\n"
         "</svg>\n"
     )
+
+
+def render_synth_factory_svg(
+    *,
+    std_done: int,
+    std_total: int,
+    long_done: int,
+    long_total: int,
+    ultra_done: int,
+    ultra_total: int,
+    enr_done: int,
+    enr_total: int,
+    factory_b: float,
+    factory_rows: int,
+    n_contributors: int,
+    enr_rows_accepted: int = 0,
+    enr_unit_rows: int = 0,
+    updated_utc: str = "",
+) -> str:
+    """Render `docs/assets/progress_synth_factory.svg` (work-queue completion across tiers + Wave-8B)."""
+    merged_pkgs = max(0, int(std_done)) + max(0, int(long_done)) + max(0, int(ultra_done))
+    total_pkgs = max(0, int(std_total)) + max(0, int(long_total)) + max(0, int(ultra_total))
+    open_std = max(0, int(std_total) - int(std_done))
+    open_long = max(0, int(long_total) - int(long_done))
+    open_ultra = max(0, int(ultra_total) - int(ultra_done))
+    open_pkgs = open_std + open_long + open_ultra
+    overall_pct = (100.0 * merged_pkgs / total_pkgs) if total_pkgs > 0 else 0.0
+    enr_pct = (100.0 * enr_done / enr_total) if enr_total > 0 else 0.0
+
+    rows_spec = [
+        ("std", "Standard Teacher (<= 8k ctx)", "16-24 GB+", max(0, int(std_done)), max(0, int(std_total)), _COLOR_GREEN, "pkgs"),
+        ("long", "LongCtx Teacher (8k-32k ctx)", "40 GB+", max(0, int(long_done)), max(0, int(long_total)), _COLOR_BANKED, "pkgs"),
+        ("ultra", "Ultra-LongCtx (32k-110k ctx)", "80 GB+ / 131k", max(0, int(ultra_done)), max(0, int(ultra_total)), _COLOR_AMBER, "pkgs"),
+        ("enr", "Wave-8B Blind Enrichment", "Qwen4 / API", max(0, int(enr_done)), max(0, int(enr_total)), _COLOR_AMBER, "units"),
+    ]
+    active_rows = [r for r in rows_spec if r[4] > 0] or rows_spec
+    bn_row = min(active_rows, key=lambda r: ((r[3] / r[4]) if r[4] > 0 else 1.0, r[0]))
+    bn_pct = (100.0 * bn_row[3] / bn_row[4]) if bn_row[4] > 0 else 0.0
+
+    payload_for_hash = {
+        "kind": "synth_factory",
+        "render_v": 1,
+        "std_done": int(std_done),
+        "std_total": int(std_total),
+        "long_done": int(long_done),
+        "long_total": int(long_total),
+        "ultra_done": int(ultra_done),
+        "ultra_total": int(ultra_total),
+        "enr_done": int(enr_done),
+        "enr_total": int(enr_total),
+        "factory_b": round(float(factory_b), 4),
+        "factory_rows": int(factory_rows),
+        "n_contributors": int(n_contributors),
+        "enr_rows_accepted": int(enr_rows_accepted),
+        "enr_unit_rows": int(enr_unit_rows),
+    }
+    payload_hash = compute_payload_sha256(payload_for_hash)
+
+    ladder = [
+        ("Teacher Queue", True),
+        ("Wave-8B Enrich", False),
+        ("10B Preview", False),
+        ("30B Target", False),
+    ]
+    rows_y = 228.0
+    row_h = 38.0
+    bar_x = 342.0
+    bar_w = 430.0
+    after_bars_y = rows_y + len(rows_spec) * row_h + 18.0
+    total_h = int(round(after_bars_y + 46.0))
+
+    contrib_lbl = "1 contributor" if int(n_contributors) == 1 else f"{int(n_contributors)} contributors"
+    els: List[str] = [
+        f'<rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0" fill="#FFFFFF"/>',
+        '<rect x="1.0" y="1.0" width="1158.0" height="7.0" fill="#06840D" clip-path="url(#card_clip)"/>',
+        f'<rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0" fill="none" stroke="#E5E7EB" stroke-width="1.5"/>',
+        f'<text x="36.0" y="44.0" font-family="{_FONT_SANS}" font-size="22" font-weight="700" fill="#111827" text-anchor="start">arvedo/librememo-v2-synth-factory — Live Work-Queue Progress</text>',
+        f'<text x="36.0" y="68.0" font-family="{_FONT_SANS}" font-size="13" font-weight="400" fill="#50596C" text-anchor="start">'
+        f'{_esc(f"Distributed Teacher & Wave-8B queue · {merged_pkgs:,} / {total_pkgs:,} pkgs · {int(factory_rows):,} rows · {contrib_lbl}")}</text>',
+    ]
+    _render_ladder_pills(els, ladder, right_x=1124.0, y=22.0)
+    ts_lbl = f"Updated {updated_utc}" if updated_utc else "Live HF snapshot"
+    els.append(
+        f'<text x="1124.0" y="68.0" font-family="{_FONT_MONO}" font-size="10.5" font-weight="500" fill="#6B7280" text-anchor="end">{_esc(ts_lbl)}</text>'
+    )
+    els.append('<line x1="36.0" y1="88.0" x2="1124.0" y2="88.0" stroke="#E5E7EB" stroke-width="1"/>')
+
+    cards = [
+        (
+            "Teacher Merged (pkg >= 1000)",
+            f"{float(factory_b):.2f}B est. tok",
+            f"{merged_pkgs:,} / {total_pkgs:,} pkgs ({overall_pct:.1f}%)",
+            "#111827",
+            "#F9FAFB",
+            "#E5E7EB",
+        ),
+        (
+            "Open Teacher Queue",
+            f"{open_pkgs:,} pkgs",
+            f"{open_std:,} std · {open_long:,} long · {open_ultra:,} ultra",
+            _COLOR_GREEN,
+            _COLOR_GREEN_BG,
+            _COLOR_GREEN_BORDER,
+        ),
+        (
+            "Wave-8B Enrichment",
+            f"{int(enr_done):,} / {int(enr_total):,} units",
+            f"{enr_pct:.1f}% ({int(enr_rows_accepted):,} / {int(enr_unit_rows):,} rows)",
+            _COLOR_BANKED,
+            _COLOR_BANKED_BG,
+            _COLOR_BANKED_BORDER,
+        ),
+        (
+            "#1 Bottleneck — Contribute Here",
+            bn_row[1],
+            f"{bn_row[3]:,} / {bn_row[4]:,} {bn_row[6]} ({bn_pct:.1f}%)",
+            _COLOR_BOTTLENECK_TEXT,
+            _COLOR_BOTTLENECK_BG,
+            _COLOR_BOTTLENECK_BORDER,
+        ),
+    ]
+    cw, gap, cy = 257.0, 20.0, 104.0
+    for i, (title, val, sub, fg, bg, bdr) in enumerate(cards):
+        cx = 36.0 + i * (cw + gap)
+        val_fs = "13" if len(val) > 25 else ("15.5" if len(val) > 20 else ("18" if len(val) > 15 else "20"))
+        els.append(f'<rect x="{cx:.1f}" y="{cy:.1f}" width="{cw:.1f}" height="82.0" rx="11.0" fill="{bg}" stroke="{bdr}" stroke-width="1.2"/>')
+        els.append(
+            f'<text x="{cx + 14.0:.1f}" y="{cy + 22.0:.1f}" font-family="{_FONT_SANS}" '
+            f'font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">{_esc(title)}</text>'
+        )
+        els.append(
+            f'<text x="{cx + 14.0:.1f}" y="{cy + 49.0:.1f}" font-family="{_FONT_SANS}" '
+            f'font-size="{val_fs}" font-weight="700" fill="{fg}" text-anchor="start">{_esc(val)}</text>'
+        )
+        els.append(
+            f'<text x="{cx + 14.0:.1f}" y="{cy + 70.0:.1f}" font-family="{_FONT_SANS}" '
+            f'font-size="11" font-weight="400" fill="#50596C" text-anchor="start">{_esc(sub)}</text>'
+        )
+
+    els.extend([
+        f'<text x="36.0" y="{rows_y - 10.0:.1f}" font-family="{_FONT_SANS}" font-size="11" font-weight="700" fill="#6B7280" text-anchor="start">WORKSTREAM &amp; HARDWARE FIT</text>',
+        f'<text x="{bar_x:.1f}" y="{rows_y - 10.0:.1f}" font-family="{_FONT_SANS}" font-size="11" font-weight="700" fill="#6B7280" text-anchor="start">QUEUE COMPLETION (0–100%)</text>',
+        f'<text x="{bar_x + bar_w + 14.0:.1f}" y="{rows_y - 10.0:.1f}" font-family="{_FONT_SANS}" font-size="11" font-weight="700" fill="#6B7280" text-anchor="start">MERGED / TOTAL · STATUS</text>',
+    ])
+
+    for idx, (rk, rlabel, hw_tag, rdone, rtotal, rcol, runit) in enumerate(rows_spec):
+        ry = rows_y + idx * row_h
+        is_bn = rk == bn_row[0]
+        if idx % 2 == 0:
+            els.append(f'<rect x="36.0" y="{ry:.1f}" width="1088.0" height="{row_h - 4.0:.1f}" rx="6.0" fill="#F9FAFB"/>')
+
+        lbl_col = _COLOR_BOTTLENECK_TEXT if is_bn else "#111827"
+        lbl_wt = "700" if is_bn else "600"
+        els.append(
+            f'<text x="44.0" y="{ry + 21.0:.1f}" font-family="{_FONT_SANS}" '
+            f'font-size="11.5" font-weight="{lbl_wt}" fill="{lbl_col}" text-anchor="start">{_esc(rlabel)}</text>'
+        )
+        els.append(f'<rect x="242.0" y="{ry + 7.0:.1f}" width="90.0" height="20.0" rx="10.0" fill="#EEF2F6" stroke="#D1D5DB" stroke-width="0.8"/>')
+        els.append(
+            f'<text x="287.0" y="{ry + 20.5:.1f}" font-family="{_FONT_MONO}" '
+            f'font-size="10" font-weight="600" fill="#374151" text-anchor="middle">{_esc(hw_tag)}</text>'
+        )
+
+        frac = min(1.0, max(0.0, rdone / rtotal)) if rtotal > 0 else 0.0
+        pct = (100.0 * rdone / rtotal) if rtotal > 0 else 0.0
+        bar_y = ry + 10.0
+        bar_h = 14.0
+        els.append(f'<rect x="{bar_x:.1f}" y="{bar_y:.1f}" width="{bar_w:.1f}" height="{bar_h:.1f}" rx="4.0" fill="{_COLOR_TRACK}"/>')
+        fw = max(6.0 if frac > 0 else 0.0, frac * bar_w)
+        if fw > 0.0:
+            els.append(f'<rect x="{bar_x:.1f}" y="{bar_y:.1f}" width="{fw:.2f}" height="{bar_h:.1f}" rx="4.0" fill="{rcol}"/>')
+
+        readout = f"{rdone:,} / {rtotal:,} {runit} ({pct:.1f}%)"
+        els.append(
+            f'<text x="{bar_x + bar_w + 14.0:.1f}" y="{ry + 21.0:.1f}" font-family="{_FONT_MONO}" '
+            f'font-size="11" font-weight="600" fill="#1F2937" text-anchor="start">{_esc(readout)}</text>'
+        )
+        if is_bn:
+            els.append(
+                f'<rect x="996.0" y="{ry + 7.0:.1f}" width="124.0" height="20.0" rx="10.0" '
+                f'fill="{_COLOR_BOTTLENECK_BG}" stroke="{_COLOR_BOTTLENECK_BORDER}" stroke-width="1"/>'
+            )
+            els.append(
+                f'<text x="1058.0" y="{ry + 20.5:.1f}" font-family="{_FONT_SANS}" '
+                f'font-size="10.5" font-weight="700" fill="{_COLOR_BOTTLENECK_TEXT}" text-anchor="middle">&#9664; #1 Bottleneck</text>'
+            )
+
+    els.append(f'<line x1="36.0" y1="{after_bars_y:.1f}" x2="1124.0" y2="{after_bars_y:.1f}" stroke="#E5E7EB" stroke-width="1"/>')
+    ly = after_bars_y + 22.0
+    swatches = [
+        (36.0, _COLOR_GREEN, "Standard (<= 8k)"),
+        (182.0, _COLOR_BANKED, "LongCtx (8k-32k)"),
+        (334.0, _COLOR_AMBER, "Ultra-LongCtx / Wave-8B"),
+        (530.0, _COLOR_TRACK, "Open Queue"),
+    ]
+    for sx, sfill, slabel in swatches:
+        els.append(f'<rect x="{sx:.1f}" y="{ly - 10.0:.1f}" width="12.0" height="12.0" rx="3.0" fill="{sfill}"/>')
+        els.append(
+            f'<text x="{sx + 18.0:.1f}" y="{ly:.1f}" font-family="{_FONT_SANS}" '
+            f'font-size="11" font-weight="500" fill="#374151" text-anchor="start">{_esc(slabel)}</text>'
+        )
+    cli_cta = "Run: librememo-contribute | librememo-enrich"
+    cta_w = max(210.0, len(cli_cta) * 6.9 + 24.0)
+    cta_x = 1124.0 - cta_w
+    els.append(f'<rect x="{cta_x:.1f}" y="{ly - 14.5:.1f}" width="{cta_w:.1f}" height="22.0" rx="11.0" fill="{_COLOR_GREEN_BG}" stroke="{_COLOR_GREEN_BORDER}" stroke-width="1"/>')
+    els.append(
+        f'<text x="{cta_x + cta_w / 2.0:.1f}" y="{ly:.1f}" font-family="{_FONT_MONO}" '
+        f'font-size="10.5" font-weight="700" fill="{_COLOR_GREEN}" text-anchor="middle">{_esc(cli_cta)}</text>'
+    )
+
+    body = "\n  ".join(els)
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<!-- payload_sha256:{payload_hash} -->\n'
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 {total_h}" width="1160" height="{total_h}" role="img">\n'
+        '  <title>arvedo/librememo-v2-synth-factory — Live Work-Queue Progress</title>\n'
+        f"{_svg_defs(total_h)}\n"
+        f"  {body}\n"
+        "</svg>\n"
+    )
