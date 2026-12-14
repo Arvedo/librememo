@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- payload_sha256:c5e245aaf870cad33477a5a0b4983e9daa4c8d7509a1851e6525a2a05aa3f272 -->
+<!-- payload_sha256:3ea434dcd144f096d0a14ba69c45caa97beb42ca5bb8802a4b904c636aac592e -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 544" width="1160" height="544" role="img">
   <title>LibreMemo V2 — Composition &amp; Pretraining Progress</title>
   <defs>
@@ -22,7 +22,7 @@
   <text x="1035.0" y="38.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#374151" text-anchor="middle">60B</text>
   <rect x="1070.0" y="22.0" width="54.0" height="24.0" rx="12.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
   <text x="1097.0" y="38.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#374151" text-anchor="middle">90B</text>
-  <text x="1124.0" y="68.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="500" fill="#6B7280" text-anchor="end">Updated 2026-12-14 01:46 UTC</text>
+  <text x="1124.0" y="68.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="500" fill="#6B7280" text-anchor="end">Updated 2026-12-14 04:04 UTC</text>
   <line x1="36.0" y1="88.0" x2="1124.0" y2="88.0" stroke="#E5E7EB" stroke-width="1"/>
   <rect x="36.0" y="104.0" width="257.0" height="82.0" rx="11.0" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.2"/>
   <text x="50.0" y="126.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">Total Collected</text>
@@ -65,28 +65,28 @@
   <text x="36.0" y="332.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#6B7280" text-anchor="start">SUB-STREAMS</text>
   <rect x="36.0" y="342.0" width="534.0" height="52.0" rx="10.0" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
   <text x="50.0" y="361.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#111827" text-anchor="start">Synthetic Factory (Teacher)</text>
-  <text x="556.0" y="361.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="600" fill="#374151" text-anchor="end">6.58B est. tok (27.9% of 23.63B)</text>
+  <text x="556.0" y="361.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="600" fill="#374151" text-anchor="end">6.60B est. tok (27.9% of 23.63B)</text>
   <rect x="50.0" y="372.0" width="506.0" height="10.0" rx="5.0" fill="#E5E7EB"/>
-  <rect x="50.0" y="372.0" width="140.9" height="10.0" rx="5.0" fill="#06840D"/>
+  <rect x="50.0" y="372.0" width="141.2" height="10.0" rx="5.0" fill="#06840D"/>
   <rect x="590.0" y="342.0" width="534.0" height="52.0" rx="10.0" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
   <text x="604.0" y="361.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#111827" text-anchor="start">Wave-8B Blind-Chat Enrichment</text>
-  <text x="1110.0" y="361.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="600" fill="#374151" text-anchor="end">13 / 120 units (10.8%)</text>
+  <text x="1110.0" y="361.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="600" fill="#374151" text-anchor="end">25 / 120 units (20.8%)</text>
   <rect x="604.0" y="372.0" width="506.0" height="10.0" rx="5.0" fill="#E5E7EB"/>
-  <rect x="604.0" y="372.0" width="54.8" height="10.0" rx="5.0" fill="#0369A1"/>
+  <rect x="604.0" y="372.0" width="105.4" height="10.0" rx="5.0" fill="#0369A1"/>
   <rect x="810.0" y="348.0" width="138.0" height="17.0" rx="8.5" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="0.8"/>
   <text x="879.0" y="360.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#B91C1C" text-anchor="middle">#1 Sub-Stream Bottleneck</text>
   <rect x="36.0" y="410.0" width="534.0" height="70.0" rx="10.0" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1"/>
   <text x="50.0" y="430.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#111827" text-anchor="start">Packed Batches Ready</text>
-  <text x="556.0" y="430.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="600" fill="#0F766E" text-anchor="end">8.00B / 10.0B (80.0%)</text>
+  <text x="556.0" y="430.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="600" fill="#0F766E" text-anchor="end">9.00B / 10.0B (90.0%)</text>
   <rect x="50.0" y="441.0" width="506.0" height="11.0" rx="5.5" fill="#E5E7EB"/>
-  <rect x="50.0" y="441.0" width="404.8" height="11.0" rx="5.5" fill="#0F766E"/>
-  <text x="50.0" y="468.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#50596C" text-anchor="start">26.7% of 30B target · 1B real tokens per verified rolling batch</text>
+  <rect x="50.0" y="441.0" width="455.4" height="11.0" rx="5.5" fill="#0F766E"/>
+  <text x="50.0" y="468.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#50596C" text-anchor="start">30.0% of 30B target · 1B real tokens per verified rolling batch</text>
   <rect x="590.0" y="410.0" width="534.0" height="70.0" rx="10.0" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1"/>
   <text x="604.0" y="430.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#111827" text-anchor="start">Pretraining (1.8B)</text>
-  <text x="1110.0" y="430.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="600" fill="#06840D" text-anchor="end">7.64B / 10.0B (76.4%)</text>
+  <text x="1110.0" y="430.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11" font-weight="600" fill="#06840D" text-anchor="end">7.84B / 10.0B (78.4%)</text>
   <rect x="604.0" y="441.0" width="506.0" height="11.0" rx="5.5" fill="#E5E7EB"/>
-  <rect x="604.0" y="441.0" width="386.6" height="11.0" rx="5.5" fill="#06840D"/>
-  <text x="604.0" y="468.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#50596C" text-anchor="start">25.5% of 30B target · Roadmap: 30B -&gt; exp. post-training -&gt; 60B / 90B</text>
+  <rect x="604.0" y="441.0" width="396.7" height="11.0" rx="5.5" fill="#06840D"/>
+  <text x="604.0" y="468.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#50596C" text-anchor="start">26.1% of 30B target · Roadmap: 30B -&gt; exp. post-training -&gt; 60B / 90B</text>
   <line x1="36.0" y1="498.0" x2="1124.0" y2="498.0" stroke="#E5E7EB" stroke-width="1"/>
   <rect x="36.0" y="510.0" width="12.0" height="12.0" rx="3.0" fill="#06840D"/>
   <text x="54.0" y="520.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#374151" text-anchor="start">Balanced Now</text>

@@ -13,16 +13,16 @@
   <line x1="36.0" y1="112.0" x2="1124.0" y2="112.0" stroke="#E5E7EB" stroke-width="1"/>
   <rect x="36.0" y="130.0" width="348.0" height="134.0" rx="12.0" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.2"/>
   <text x="52.0" y="154.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#374151" text-anchor="start">Pretraining Progress (10B Preview Target)</text>
-  <text x="52.0" y="190.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="23" font-weight="700" fill="#06840D" text-anchor="start">7.64B / 10.0B</text>
+  <text x="52.0" y="190.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="23" font-weight="700" fill="#06840D" text-anchor="start">7.84B / 10.0B</text>
   <rect x="52.0" y="206.0" width="316.0" height="12.0" rx="6.0" fill="#E5E7EB"/>
-  <rect x="52.0" y="206.0" width="241.4" height="12.0" rx="6.0" fill="#06840D"/>
-  <text x="52.0" y="244.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">25.5% of 30B milestone · updated 2026-12-14 00:52 UTC</text>
+  <rect x="52.0" y="206.0" width="247.7" height="12.0" rx="6.0" fill="#06840D"/>
+  <text x="52.0" y="244.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">26.1% of 30B milestone · updated 2026-12-14 04:04 UTC</text>
   <rect x="406.0" y="130.0" width="348.0" height="134.0" rx="12.0" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.2"/>
   <text x="422.0" y="154.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#374151" text-anchor="start">Packed Rolling Batches Ready</text>
-  <text x="422.0" y="190.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="23" font-weight="700" fill="#0F766E" text-anchor="start">8.00B / 10.0B</text>
+  <text x="422.0" y="190.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="23" font-weight="700" fill="#0F766E" text-anchor="start">9.00B / 10.0B</text>
   <rect x="422.0" y="206.0" width="316.0" height="12.0" rx="6.0" fill="#E5E7EB"/>
-  <rect x="422.0" y="206.0" width="252.8" height="12.0" rx="6.0" fill="#0F766E"/>
-  <text x="422.0" y="244.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">batch_01..batch_08 verified (1B real tokens each)</text>
+  <rect x="422.0" y="206.0" width="284.4" height="12.0" rx="6.0" fill="#0F766E"/>
+  <text x="422.0" y="244.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">batch_01..batch_09 verified (1B real tokens each)</text>
   <rect x="776.0" y="130.0" width="348.0" height="134.0" rx="12.0" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.2"/>
   <text x="792.0" y="154.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#374151" text-anchor="start">Clean Specialist Dataset Split</text>
   <text x="792.0" y="190.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="23" font-weight="700" fill="#0369A1" text-anchor="start">6.34B est. tok</text>
