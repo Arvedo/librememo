@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- payload_sha256:1c2209225c2d018bd21ce67f70f3df335b87ffa0333d79eaa37577eeb924770e -->
+<!-- payload_sha256:3d083f9de3f93a5faa522f6ed80dfe62741bb5765e8ba97f1d89321126a78284 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 638" width="1160" height="638" role="img">
   <title>arvedo/nate-base-v3 — Live 10-Pillar Composition Progress</title>
   <defs>
@@ -13,7 +13,7 @@
   <rect x="1.0" y="1.0" width="1158.0" height="7.0" fill="#06840D" clip-path="url(#card_clip)"/>
   <rect x="1.0" y="1.0" width="1158.0" height="636.0" rx="16.0" fill="none" stroke="#E5E7EB" stroke-width="1.5"/>
   <text x="36.0" y="44.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#111827" text-anchor="start">arvedo/nate-base-v3 — 10-Pillar Composition Progress</text>
-  <text x="36.0" y="68.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#50596C" text-anchor="start">Unrestricted commercial open mixture · 96 shards · 1,161,397 rows · 86 registry pools</text>
+  <text x="36.0" y="68.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#50596C" text-anchor="start">Unrestricted commercial open mixture · 53 shards · 902,759 rows · 86 registry pools</text>
   <rect x="838.8" y="22.0" width="99.2" height="24.0" rx="12.0" fill="#06840D" stroke="#06840D" stroke-width="1"/>
   <text x="888.4" y="38.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#FFFFFF" text-anchor="middle">5B [Active]</text>
   <rect x="946.0" y="22.0" width="54.0" height="24.0" rx="12.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
@@ -22,24 +22,24 @@
   <text x="1035.0" y="38.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#374151" text-anchor="middle">100B</text>
   <rect x="1070.0" y="22.0" width="54.0" height="24.0" rx="12.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
   <text x="1097.0" y="38.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#374151" text-anchor="middle">250B</text>
-  <text x="1124.0" y="68.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="500" fill="#6B7280" text-anchor="end">Updated 2026-12-15 14:07 UTC</text>
+  <text x="1124.0" y="68.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="500" fill="#6B7280" text-anchor="end">Updated 2026-12-15 14:34 UTC</text>
   <line x1="36.0" y1="88.0" x2="1124.0" y2="88.0" stroke="#E5E7EB" stroke-width="1"/>
   <rect x="36.0" y="104.0" width="257.0" height="82.0" rx="11.0" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.2"/>
   <text x="50.0" y="126.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">Total Collected</text>
-  <text x="50.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#111827" text-anchor="start">1.19B / 5B Phase 1</text>
-  <text x="50.0" y="174.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">23.8% raw target ratio</text>
+  <text x="50.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#111827" text-anchor="start">0.83B / 5B Phase 1</text>
+  <text x="50.0" y="174.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">16.5% raw target ratio</text>
   <rect x="313.0" y="104.0" width="257.0" height="82.0" rx="11.0" fill="#EEF9F0" stroke="#A6DDA9" stroke-width="1.2"/>
   <text x="327.0" y="126.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">Usable in Balanced Mix Now</text>
-  <text x="327.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#06840D" text-anchor="start">0.29B (5.7%)</text>
+  <text x="327.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#06840D" text-anchor="start">0.084B (1.7%)</text>
   <text x="327.0" y="174.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">Exact unskewed mix ready today</text>
   <rect x="590.0" y="104.0" width="257.0" height="82.0" rx="11.0" fill="#F0F9FF" stroke="#BAE6FD" stroke-width="1.2"/>
   <text x="604.0" y="126.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">Checkpoint Fill (Capped)</text>
-  <text x="604.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#0369A1" text-anchor="start">1.19B (23.8%)</text>
-  <text x="604.0" y="174.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">0.90B banked waiting on bottleneck</text>
+  <text x="604.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#0369A1" text-anchor="start">0.83B (16.5%)</text>
+  <text x="604.0" y="174.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">0.74B banked waiting on bottleneck</text>
   <rect x="867.0" y="104.0" width="257.0" height="82.0" rx="11.0" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
   <text x="881.0" y="126.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">#1 Bottleneck — Contribute Here</text>
-  <text x="881.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#B91C1C" text-anchor="start">Code Polyglot (Py + 10 Langs)</text>
-  <text x="881.0" y="174.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">0.04B / 0.70B (5.7% · 14% share)</text>
+  <text x="881.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#B91C1C" text-anchor="start">LongCtx (&gt;=32K) &amp; Bitext</text>
+  <text x="881.0" y="174.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">4.2M / 0.25B (1.7% · 5% share)</text>
   <text x="36.0" y="218.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#6B7280" text-anchor="start">CATEGORY &amp; SHARE</text>
   <text x="322.0" y="218.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#6B7280" text-anchor="start">CHECKPOINT FILL (0–100% OF TARGET)</text>
   <text x="806.0" y="218.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#6B7280" text-anchor="start">COLLECTED / TARGET · STATUS</text>
@@ -48,80 +48,80 @@
   <rect x="264.0" y="233.0" width="46.0" height="20.0" rx="10.0" fill="#EEF2F6" stroke="#D1D5DB" stroke-width="0.8"/>
   <text x="287.0" y="246.5" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="600" fill="#374151" text-anchor="middle">18%</text>
   <rect x="322.0" y="236.0" width="470.0" height="14.0" rx="4.0" fill="#E5E7EB"/>
-  <rect x="322.0" y="236.0" width="30.13" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
-  <rect x="322.0" y="236.0" width="26.99" height="14.0" rx="4.0" fill="#06840D"/>
-  <text x="806.0" y="247.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.058B / 0.90B (6.4%)</text>
+  <rect x="322.0" y="236.0" width="12.90" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
+  <rect x="322.0" y="236.0" width="7.90" height="14.0" rx="4.0" fill="#06840D"/>
+  <text x="806.0" y="247.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.025B / 0.90B (2.7%)</text>
   <text x="44.0" y="281.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#111827" text-anchor="start">EN STEM, Sci &amp; Edu</text>
   <rect x="264.0" y="267.0" width="46.0" height="20.0" rx="10.0" fill="#EEF2F6" stroke="#D1D5DB" stroke-width="0.8"/>
   <text x="287.0" y="280.5" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="600" fill="#374151" text-anchor="middle">12%</text>
   <rect x="322.0" y="270.0" width="470.0" height="14.0" rx="4.0" fill="#E5E7EB"/>
-  <rect x="322.0" y="270.0" width="201.08" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
-  <rect x="322.0" y="270.0" width="26.99" height="14.0" rx="4.0" fill="#06840D"/>
-  <text x="806.0" y="281.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.26B / 0.60B (42.8%)</text>
+  <rect x="322.0" y="270.0" width="144.21" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
+  <rect x="322.0" y="270.0" width="7.90" height="14.0" rx="4.0" fill="#06840D"/>
+  <text x="806.0" y="281.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.184B / 0.60B (30.7%)</text>
   <rect x="36.0" y="296.0" width="1088.0" height="30.0" rx="6.0" fill="#F9FAFB"/>
   <text x="44.0" y="315.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#111827" text-anchor="start">EU Major Prose (DE + EU6)</text>
   <rect x="264.0" y="301.0" width="46.0" height="20.0" rx="10.0" fill="#EEF2F6" stroke="#D1D5DB" stroke-width="0.8"/>
   <text x="287.0" y="314.5" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="600" fill="#374151" text-anchor="middle">13%</text>
   <rect x="322.0" y="304.0" width="470.0" height="14.0" rx="4.0" fill="#E5E7EB"/>
-  <rect x="322.0" y="304.0" width="54.01" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
-  <rect x="322.0" y="304.0" width="26.99" height="14.0" rx="4.0" fill="#06840D"/>
-  <text x="806.0" y="315.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.075B / 0.65B (11.5%)</text>
+  <rect x="322.0" y="304.0" width="30.59" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
+  <rect x="322.0" y="304.0" width="7.90" height="14.0" rx="4.0" fill="#06840D"/>
+  <text x="806.0" y="315.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.042B / 0.65B (6.5%)</text>
   <text x="44.0" y="349.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#111827" text-anchor="start">Global Multi (ZH + 22 Langs)</text>
   <rect x="264.0" y="335.0" width="46.0" height="20.0" rx="10.0" fill="#EEF2F6" stroke="#D1D5DB" stroke-width="0.8"/>
   <text x="287.0" y="348.5" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="600" fill="#374151" text-anchor="middle">13%</text>
   <rect x="322.0" y="338.0" width="470.0" height="14.0" rx="4.0" fill="#E5E7EB"/>
-  <rect x="322.0" y="338.0" width="53.80" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
-  <rect x="322.0" y="338.0" width="26.99" height="14.0" rx="4.0" fill="#06840D"/>
-  <text x="806.0" y="349.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.074B / 0.65B (11.4%)</text>
+  <rect x="322.0" y="338.0" width="22.56" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
+  <rect x="322.0" y="338.0" width="7.90" height="14.0" rx="4.0" fill="#06840D"/>
+  <text x="806.0" y="349.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.031B / 0.65B (4.8%)</text>
   <rect x="36.0" y="364.0" width="1088.0" height="30.0" rx="6.0" fill="#F9FAFB"/>
   <text x="44.0" y="383.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#111827" text-anchor="start">Finance, Legal &amp; Business</text>
   <rect x="264.0" y="369.0" width="46.0" height="20.0" rx="10.0" fill="#EEF2F6" stroke="#D1D5DB" stroke-width="0.8"/>
   <text x="287.0" y="382.5" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="600" fill="#374151" text-anchor="middle">4%</text>
   <rect x="322.0" y="372.0" width="470.0" height="14.0" rx="4.0" fill="#E5E7EB"/>
-  <rect x="322.0" y="372.0" width="80.37" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
-  <rect x="322.0" y="372.0" width="26.99" height="14.0" rx="4.0" fill="#06840D"/>
-  <text x="806.0" y="383.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.034B / 0.20B (17.1%)</text>
-  <text x="44.0" y="417.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#B91C1C" text-anchor="start">Code Polyglot (Py + 10 Langs)</text>
+  <rect x="322.0" y="372.0" width="42.77" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
+  <rect x="322.0" y="372.0" width="7.90" height="14.0" rx="4.0" fill="#06840D"/>
+  <text x="806.0" y="383.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.018B / 0.20B (9.1%)</text>
+  <text x="44.0" y="417.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#111827" text-anchor="start">Code Polyglot (Py + 10 Langs)</text>
   <rect x="264.0" y="403.0" width="46.0" height="20.0" rx="10.0" fill="#EEF2F6" stroke="#D1D5DB" stroke-width="0.8"/>
   <text x="287.0" y="416.5" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="600" fill="#374151" text-anchor="middle">14%</text>
   <rect x="322.0" y="406.0" width="470.0" height="14.0" rx="4.0" fill="#E5E7EB"/>
-  <rect x="322.0" y="406.0" width="26.99" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
-  <rect x="322.0" y="406.0" width="26.99" height="14.0" rx="4.0" fill="#06840D"/>
-  <text x="806.0" y="417.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.04B / 0.70B (5.7%)</text>
-  <rect x="996.0" y="403.0" width="124.0" height="20.0" rx="10.0" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1"/>
-  <text x="1058.0" y="416.5" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#B91C1C" text-anchor="middle">&#9664; #1 Bottleneck</text>
+  <rect x="322.0" y="406.0" width="25.45" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
+  <rect x="322.0" y="406.0" width="7.90" height="14.0" rx="4.0" fill="#06840D"/>
+  <text x="806.0" y="417.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.038B / 0.70B (5.4%)</text>
   <rect x="36.0" y="432.0" width="1088.0" height="30.0" rx="6.0" fill="#F9FAFB"/>
   <text x="44.0" y="451.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#111827" text-anchor="start">Math Pretraining</text>
   <rect x="264.0" y="437.0" width="46.0" height="20.0" rx="10.0" fill="#EEF2F6" stroke="#D1D5DB" stroke-width="0.8"/>
   <text x="287.0" y="450.5" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="600" fill="#374151" text-anchor="middle">9%</text>
   <rect x="322.0" y="440.0" width="470.0" height="14.0" rx="4.0" fill="#E5E7EB"/>
-  <rect x="322.0" y="440.0" width="450.89" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
-  <rect x="322.0" y="440.0" width="26.99" height="14.0" rx="4.0" fill="#06840D"/>
-  <text x="806.0" y="451.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.43B / 0.45B (95.9%)</text>
+  <rect x="322.0" y="440.0" width="372.87" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
+  <rect x="322.0" y="440.0" width="7.90" height="14.0" rx="4.0" fill="#06840D"/>
+  <text x="806.0" y="451.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.36B / 0.45B (79.3%)</text>
   <text x="44.0" y="485.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#111827" text-anchor="start">Chat &amp; Instruct (Multi-Lang)</text>
   <rect x="264.0" y="471.0" width="46.0" height="20.0" rx="10.0" fill="#EEF2F6" stroke="#D1D5DB" stroke-width="0.8"/>
   <text x="287.0" y="484.5" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="600" fill="#374151" text-anchor="middle">6%</text>
   <rect x="322.0" y="474.0" width="470.0" height="14.0" rx="4.0" fill="#E5E7EB"/>
-  <rect x="322.0" y="474.0" width="249.57" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
-  <rect x="322.0" y="474.0" width="26.99" height="14.0" rx="4.0" fill="#06840D"/>
-  <text x="806.0" y="485.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.159B / 0.30B (53.1%)</text>
+  <rect x="322.0" y="474.0" width="157.76" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
+  <rect x="322.0" y="474.0" width="7.90" height="14.0" rx="4.0" fill="#06840D"/>
+  <text x="806.0" y="485.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.101B / 0.30B (33.6%)</text>
   <rect x="36.0" y="500.0" width="1088.0" height="30.0" rx="6.0" fill="#F9FAFB"/>
   <text x="44.0" y="519.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#111827" text-anchor="start">Reasoning CoT &amp; Tools</text>
   <rect x="264.0" y="505.0" width="46.0" height="20.0" rx="10.0" fill="#EEF2F6" stroke="#D1D5DB" stroke-width="0.8"/>
   <text x="287.0" y="518.5" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="600" fill="#374151" text-anchor="middle">6%</text>
   <rect x="322.0" y="508.0" width="470.0" height="14.0" rx="4.0" fill="#E5E7EB"/>
-  <rect x="322.0" y="508.0" width="70.97" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
-  <rect x="322.0" y="508.0" width="26.99" height="14.0" rx="4.0" fill="#06840D"/>
-  <text x="806.0" y="519.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.045B / 0.30B (15.1%)</text>
-  <text x="44.0" y="553.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#111827" text-anchor="start">LongCtx (&gt;=32K) &amp; Bitext</text>
+  <rect x="322.0" y="508.0" width="42.14" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
+  <rect x="322.0" y="508.0" width="7.90" height="14.0" rx="4.0" fill="#06840D"/>
+  <text x="806.0" y="519.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.027B / 0.30B (9.0%)</text>
+  <text x="44.0" y="553.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#B91C1C" text-anchor="start">LongCtx (&gt;=32K) &amp; Bitext</text>
   <rect x="264.0" y="539.0" width="46.0" height="20.0" rx="10.0" fill="#EEF2F6" stroke="#D1D5DB" stroke-width="0.8"/>
   <text x="287.0" y="552.5" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="600" fill="#374151" text-anchor="middle">5%</text>
   <rect x="322.0" y="542.0" width="470.0" height="14.0" rx="4.0" fill="#E5E7EB"/>
-  <rect x="322.0" y="542.0" width="30.83" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
-  <rect x="322.0" y="542.0" width="26.99" height="14.0" rx="4.0" fill="#06840D"/>
-  <text x="806.0" y="553.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.016B / 0.25B (6.6%)</text>
-  <line x1="348.99" y1="226.0" x2="348.99" y2="566.0" stroke="#06840D" stroke-width="1.8" stroke-dasharray="4,3"/>
-  <text x="353.99" y="579.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10" font-weight="700" fill="#06840D" text-anchor="start">Balanced Watermark: 5.7%</text>
+  <rect x="322.0" y="542.0" width="7.90" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
+  <rect x="322.0" y="542.0" width="7.90" height="14.0" rx="4.0" fill="#06840D"/>
+  <text x="806.0" y="553.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">4.2M / 0.25B (1.7%)</text>
+  <rect x="996.0" y="539.0" width="124.0" height="20.0" rx="10.0" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1"/>
+  <text x="1058.0" y="552.5" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#B91C1C" text-anchor="middle">&#9664; #1 Bottleneck</text>
+  <line x1="329.90" y1="226.0" x2="329.90" y2="566.0" stroke="#06840D" stroke-width="1.8" stroke-dasharray="4,3"/>
+  <text x="334.90" y="579.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10" font-weight="700" fill="#06840D" text-anchor="start">Balanced Watermark: 1.7%</text>
   <line x1="36.0" y1="592.0" x2="1124.0" y2="592.0" stroke="#E5E7EB" stroke-width="1"/>
   <rect x="36.0" y="604.0" width="12.0" height="12.0" rx="3.0" fill="#06840D"/>
   <text x="54.0" y="614.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="500" fill="#374151" text-anchor="start">Balanced Now</text>
