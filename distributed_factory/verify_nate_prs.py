@@ -64,7 +64,24 @@ def allowed_pr_paths_for_unit(unit_id: str) -> Set[str]:
         f"contrib_claims/{unit_id}.json",
         f"contrib_audits/AUDIT_{unit_id}.json",
         f"data/train-contrib-{unit_id}.parquet",
+        f"contributions/{unit_id}/{unit_id}.json",
+        f"contributions/{unit_id}/AUDIT_{unit_id}.json",
+        f"contributions/{unit_id}/train-contrib-{unit_id}.parquet",
     }
+
+
+def resolve_pr_submission_paths(changed_paths: Sequence[str], unit_id: str) -> Tuple[Optional[str], Optional[str]]:
+    """Resolve `(parquet_path, audit_path)` from changed PR paths across supported layouts."""
+    changed_set = set(changed_paths)
+    cur_pq = f"contributions/{unit_id}/train-contrib-{unit_id}.parquet"
+    cur_aud = f"contributions/{unit_id}/AUDIT_{unit_id}.json"
+    if cur_pq in changed_set and cur_aud in changed_set:
+        return cur_pq, cur_aud
+    leg_pq = f"data/train-contrib-{unit_id}.parquet"
+    leg_aud = f"contrib_audits/AUDIT_{unit_id}.json"
+    if leg_pq in changed_set and leg_aud in changed_set:
+        return leg_pq, leg_aud
+    return None, None
 
 
 def check_pr_changed_paths(changed_paths: Sequence[str], unit_id: str) -> Tuple[bool, str]:
@@ -73,9 +90,8 @@ def check_pr_changed_paths(changed_paths: Sequence[str], unit_id: str) -> Tuple[
     bad = [p for p in changed_paths if p not in allowed]
     if bad:
         return False, f"disallowed_pr_paths:{bad[:5]}"
-    req_pq = f"data/train-contrib-{unit_id}.parquet"
-    req_aud = f"contrib_audits/AUDIT_{unit_id}.json"
-    if req_pq not in changed_paths or req_aud not in changed_paths:
+    pq_path, aud_path = resolve_pr_submission_paths(changed_paths, unit_id)
+    if pq_path is None or aud_path is None:
         return False, "missing_required_submission_artifacts"
     return True, "ok"
 
@@ -122,7 +138,10 @@ def verify_nate_submission(
     v2_exclude_hashes: Optional[Set[int]] = None,
     blacklist_13gram: Optional[Set[int]] = None,
     min_clean_rows: int = 500,
+    min_clean_tokens: int = 250_000,
+    min_clean_rows_floor: int = 20,
     max_dupe_fraction: float = 0.25,
+    max_total_stripped_fraction: float = 0.75,
 ) -> Tuple[bool, str, List[Dict[str, Any]], Dict[str, Any]]:
     """Deterministically verify a community Nate-V3 submission parquet + audit JSON.
 
@@ -174,7 +193,7 @@ def verify_nate_submission(
     if total_scored <= 0:
         return False, "invalid_total_scored", [], {}
     keep_rate = len(rows) / total_scored
-    if not (0.03 <= keep_rate <= 0.99):
+    if not (0.03 <= keep_rate <= 1.00):
         return False, f"implausible_keep_rate:{keep_rate:.4f}", [], {}
 
     intra_hashes: Set[int] = set()
@@ -185,7 +204,8 @@ def verify_nate_submission(
 
     clean_rows: List[Dict[str, Any]] = []
     new_hashes: List[int] = []
-    stripped_dupes = 0
+    stripped_seen_dupes = 0
+    stripped_v2_excl = 0
     stripped_blacklist = 0
 
     for r in rows:
@@ -216,6 +236,7 @@ def verify_nate_submission(
             v4_p_ocr=float(r["v4_p_ocr"]),
             v4_p_unsafe=float(r["v4_p_unsafe"]),
             v4_domain=str(r["v4_domain"]),
+            eps=1e-5,
         )
         if rej is not None:
             return False, f"judge_threshold_violation:{r.get('id')}:{rej}", [], {}
@@ -225,8 +246,11 @@ def verify_nate_submission(
         dh_pref = blake2b_u64(txt[:2000])
         intra_hashes.add(dh_full)
 
-        if dh_full in seen_global or dh_pref in seen_global or dh_full in v2_excl or dh_pref in v2_excl:
-            stripped_dupes += 1
+        if dh_full in seen_global or dh_pref in seen_global:
+            stripped_seen_dupes += 1
+            continue
+        if dh_full in v2_excl or dh_pref in v2_excl:
+            stripped_v2_excl += 1
             continue
         if _is_blacklisted_13gram(txt, bl_set):
             stripped_blacklist += 1
@@ -246,15 +270,22 @@ def verify_nate_submission(
     if not (2.70 <= mean_sc <= 4.85):
         return False, f"implausible_score_mean:{mean_sc:.4f}", [], {}
 
+    seen_dupe_frac = stripped_seen_dupes / max(1, len(rows))
+    if seen_dupe_frac > max_dupe_fraction:
+        return False, f"excessive_duplicates:{seen_dupe_frac:.4f}", [], {}
+
+    stripped_dupes = stripped_seen_dupes + stripped_v2_excl
     stripped_total = stripped_dupes + stripped_blacklist
     dupe_frac = stripped_total / max(1, len(rows))
-    if dupe_frac > max_dupe_fraction:
-        return False, f"excessive_duplicates_or_blacklist:{dupe_frac:.4f}", [], {}
-
-    if len(clean_rows) < min_clean_rows:
-        return False, f"too_few_clean_rows:{len(clean_rows)}<{min_clean_rows}", [], {}
+    if dupe_frac > max_total_stripped_fraction:
+        return False, f"excessive_server_stripped:{dupe_frac:.4f}", [], {}
 
     clean_tokens = sum(int(r["est_tokens"]) for r in clean_rows)
+    if len(clean_rows) < min_clean_rows and not (
+        len(clean_rows) >= min_clean_rows_floor and clean_tokens >= min_clean_tokens
+    ):
+        return False, f"too_few_clean_rows:{len(clean_rows)}<{min_clean_rows}", [], {}
+
     summary = {
         "unit_id": unit_id,
         "pillar": exp_pillar,
@@ -263,6 +294,8 @@ def verify_nate_submission(
         "clean_rows": len(clean_rows),
         "clean_tokens": clean_tokens,
         "stripped_dupes": stripped_dupes,
+        "stripped_seen_dupes": stripped_seen_dupes,
+        "stripped_v2_excl": stripped_v2_excl,
         "stripped_blacklist": stripped_blacklist,
         "dupe_fraction": round(dupe_frac, 4),
         "keep_rate": round(keep_rate, 4),
@@ -431,18 +464,81 @@ def run_once(args: argparse.Namespace) -> int:
 
     merged_count = 0
     closed_count = 0
+    total_spot_checks = 0
     now = datetime.now(timezone.utc)
-    main_contrib_files = {
+    main_existing_files = {
         str(getattr(f, "path", ""))
-        for f in api.list_repo_tree(args.repo, repo_type="dataset", path_in_repo="data", recursive=True)
-        if str(getattr(f, "path", "")).startswith("data/train-contrib-")
+        for f in api.list_repo_tree(args.repo, repo_type="dataset", recursive=True)
+        if getattr(f, "size", None) is not None
     }
+    main_contrib_files = {p for p in main_existing_files if p.startswith("data/train-contrib-")}
 
-    commit_ops: List[CommitOperationAdd] = []
-    spot_checks: List[Dict[str, Any]] = []
-    staged_parquets: List[Path] = []
+    chunk_ops: List[CommitOperationAdd] = []
+    chunk_prs: List[Tuple[int, str, Dict[str, Any]]] = []
+    chunk_hashes: List[int] = []
+    chunk_spot_checks: List[Dict[str, Any]] = []
+    chunk_bytes = 0
+    max_commit_bytes = max(1, int(args.max_commit_mb * 1e6))
 
-    for disc in api.get_repo_discussions(repo_id=args.repo, repo_type="dataset", discussion_status="open"):
+    def _flush_chunk() -> None:
+        nonlocal chunk_bytes
+        if not chunk_prs:
+            return
+        if not args.dry_run:
+            st_out = cache_dir / "CORPUS_STATS.json"
+            mf_out = cache_dir / "scan_units_manifest.json"
+            lg_out = cache_dir / "contributors_ledger.json"
+            md_out = cache_dir / "CONTRIBUTORS.md"
+            st_out.write_text(json.dumps(corpus_stats, indent=2) + "\n", encoding="utf-8")
+            mf_out.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+            lg_out.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")
+            md_out.write_text(render_contributors_md(ledger), encoding="utf-8")
+            ops = list(chunk_ops) + [
+                CommitOperationAdd(path_in_repo="CORPUS_STATS.json", path_or_fileobj=str(st_out)),
+                CommitOperationAdd(path_in_repo="scan_units_manifest.json", path_or_fileobj=str(mf_out)),
+                CommitOperationAdd(path_in_repo="contributors_ledger.json", path_or_fileobj=str(lg_out)),
+                CommitOperationAdd(path_in_repo="CONTRIBUTORS.md", path_or_fileobj=str(md_out)),
+            ]
+            unit_list = ", ".join(u for _, u, _ in chunk_prs)
+            api.create_commit(
+                repo_id=args.repo,
+                repo_type="dataset",
+                operations=ops,
+                commit_message=f"Merge {len(chunk_prs)} verified nate-contribute unit(s): {unit_list}",
+            )
+            if args.seen_hashes_bin is not None and chunk_hashes:
+                append_u64_hashes(args.seen_hashes_bin, chunk_hashes)
+            if args.spot_check_queue is not None and chunk_spot_checks:
+                args.spot_check_queue.parent.mkdir(parents=True, exist_ok=True)
+                with args.spot_check_queue.open("a", encoding="utf-8") as fh:
+                    for item in chunk_spot_checks:
+                        fh.write(json.dumps(item) + "\n")
+            for p_num, p_uid, p_summary in chunk_prs:
+                main_existing_files.add(f"data/train-contrib-{p_uid}.parquet")
+                main_existing_files.add(f"contrib_audits/AUDIT_{p_uid}.json")
+                api.comment_discussion(
+                    repo_id=args.repo,
+                    repo_type="dataset",
+                    discussion_num=p_num,
+                    comment=f"Verified & merged `{p_uid}` ({p_summary['clean_rows']:,} clean rows, {p_summary['clean_tokens']/1e6:.2f}M tokens). Thank you for contributing to `arvedo/nate-base-v3`!",
+                )
+                api.change_discussion_status(
+                    repo_id=args.repo,
+                    repo_type="dataset",
+                    discussion_num=p_num,
+                    new_status="closed",
+                )
+        chunk_ops.clear()
+        chunk_prs.clear()
+        chunk_hashes.clear()
+        chunk_spot_checks.clear()
+        chunk_bytes = 0
+
+    open_discs = sorted(
+        api.get_repo_discussions(repo_id=args.repo, repo_type="dataset", discussion_status="open"),
+        key=lambda d: int(getattr(d, "num", 0)),
+    )
+    for disc in open_discs:
         if not getattr(disc, "is_pull_request", False):
             continue
         title = str(getattr(disc, "title", "") or "")
@@ -475,11 +571,13 @@ def run_once(args: argparse.Namespace) -> int:
         pr_tree = [
             str(getattr(f, "path", ""))
             for f in api.list_repo_tree(args.repo, repo_type="dataset", revision=f"refs/pr/{disc.num}", recursive=True)
-            if str(getattr(f, "path", "")).startswith(("contrib_claims/", "contrib_audits/", "data/train-contrib-"))
-            and str(getattr(f, "path", "")) not in main_contrib_files
+            if getattr(f, "size", None) is not None
+            and str(getattr(f, "path", "")).startswith(("contrib_claims/", "contrib_audits/", "data/train-contrib-", "contributions/"))
+            and str(getattr(f, "path", "")) not in main_existing_files
         ]
-        paths_ok, path_reason = check_pr_changed_paths([p for p in pr_tree if uid in p or p not in main_contrib_files], uid)
-        if not paths_ok:
+        paths_ok, path_reason = check_pr_changed_paths(pr_tree, uid)
+        pr_pq_path, pr_aud_path = resolve_pr_submission_paths(pr_tree, uid)
+        if not paths_ok or pr_pq_path is None or pr_aud_path is None:
             if not args.dry_run:
                 api.comment_discussion(repo_id=args.repo, repo_type="dataset", discussion_num=disc.num, comment=f"Verification failed (`{path_reason}`). Closing PR.")
                 api.change_discussion_status(repo_id=args.repo, repo_type="dataset", discussion_num=disc.num, new_status="closed")
@@ -488,8 +586,8 @@ def run_once(args: argparse.Namespace) -> int:
 
         with tempfile.TemporaryDirectory() as td:
             td_path = Path(td)
-            pq_local = Path(hf_hub_download(repo_id=args.repo, repo_type="dataset", revision=f"refs/pr/{disc.num}", filename=f"data/train-contrib-{uid}.parquet", local_dir=str(td_path)))
-            aud_local = Path(hf_hub_download(repo_id=args.repo, repo_type="dataset", revision=f"refs/pr/{disc.num}", filename=f"contrib_audits/AUDIT_{uid}.json", local_dir=str(td_path)))
+            pq_local = Path(hf_hub_download(repo_id=args.repo, repo_type="dataset", revision=f"refs/pr/{disc.num}", filename=pr_pq_path, local_dir=str(td_path)))
+            aud_local = Path(hf_hub_download(repo_id=args.repo, repo_type="dataset", revision=f"refs/pr/{disc.num}", filename=pr_aud_path, local_dir=str(td_path)))
             ok, reason, clean_rows, summary = verify_nate_submission(
                 pq_local,
                 aud_local,
@@ -498,6 +596,7 @@ def run_once(args: argparse.Namespace) -> int:
                 v2_exclude_hashes=v2_excl,
                 blacklist_13gram=blacklist,
                 min_clean_rows=args.min_clean_rows,
+                min_clean_tokens=args.min_clean_tokens,
             )
             if not ok:
                 print(f"[REJECT PR #{disc.num}] {uid}: {reason}", flush=True)
@@ -517,15 +616,14 @@ def run_once(args: argparse.Namespace) -> int:
             out_clean_aud = cache_dir / f"AUDIT_{uid}.json"
             out_clean_aud.write_text(json.dumps({**aud_obj, "server_verification": {k: v for k, v in summary.items() if k != "new_hashes"}}, indent=2) + "\n", encoding="utf-8")
 
-            staged_parquets.extend([out_clean_pq, out_clean_aud])
-            commit_ops.append(CommitOperationAdd(path_in_repo=f"data/train-contrib-{uid}.parquet", path_or_fileobj=str(out_clean_pq)))
-            commit_ops.append(CommitOperationAdd(path_in_repo=f"contrib_audits/AUDIT_{uid}.json", path_or_fileobj=str(out_clean_aud)))
+            chunk_ops.append(CommitOperationAdd(path_in_repo=f"data/train-contrib-{uid}.parquet", path_or_fileobj=str(out_clean_pq)))
+            chunk_ops.append(CommitOperationAdd(path_in_repo=f"contrib_audits/AUDIT_{uid}.json", path_or_fileobj=str(out_clean_aud)))
+            chunk_bytes += out_clean_pq.stat().st_size + out_clean_aud.stat().st_size
             main_contrib_files.add(f"data/train-contrib-{uid}.parquet")
 
             for nh in summary["new_hashes"]:
                 seen_hashes.add(nh)
-            if args.seen_hashes_bin is not None and not args.dry_run:
-                append_u64_hashes(args.seen_hashes_bin, summary["new_hashes"])
+            chunk_hashes.extend(summary["new_hashes"])
 
             apply_verified_unit_updates(
                 corpus_stats=corpus_stats,
@@ -536,51 +634,22 @@ def run_once(args: argparse.Namespace) -> int:
                 contributor_hf=contrib_hf,
                 display_name=disp_name,
             )
-            spot_checks.extend(build_spot_check_entries(clean_rows, unit_meta, sample_rate=args.spot_check_rate))
+            unit_spot_checks = build_spot_check_entries(clean_rows, unit_meta, sample_rate=args.spot_check_rate)
+            chunk_spot_checks.extend(unit_spot_checks)
+            total_spot_checks += len(unit_spot_checks)
+            chunk_prs.append((int(disc.num), uid, summary))
             merged_count += 1
             print(
                 f"[ACCEPT PR #{disc.num}] {uid}: clean={summary['clean_rows']}/{summary['raw_rows']} "
                 f"({summary['clean_tokens']/1e6:.2f}M tok, stripped={summary['stripped_dupes']+summary['stripped_blacklist']})",
                 flush=True,
             )
-            if not args.dry_run:
-                api.comment_discussion(
-                    repo_id=args.repo,
-                    repo_type="dataset",
-                    discussion_num=disc.num,
-                    comment=f"Verified & merged `{uid}` ({summary['clean_rows']:,} clean rows, {summary['clean_tokens']/1e6:.2f}M tokens). Thank you for contributing to `arvedo/nate-base-v3`!",
-                )
-                api.change_discussion_status(repo_id=args.repo, repo_type="dataset", discussion_num=disc.num, new_status="closed")
+            if len(chunk_prs) >= args.max_prs_per_commit or chunk_bytes >= max_commit_bytes:
+                _flush_chunk()
 
-    if spot_checks and args.spot_check_queue is not None and not args.dry_run:
-        args.spot_check_queue.parent.mkdir(parents=True, exist_ok=True)
-        with args.spot_check_queue.open("a", encoding="utf-8") as fh:
-            for item in spot_checks:
-                fh.write(json.dumps(item) + "\n")
+    _flush_chunk()
 
-    if merged_count > 0 and not args.dry_run:
-        st_out = cache_dir / "CORPUS_STATS.json"
-        mf_out = cache_dir / "scan_units_manifest.json"
-        lg_out = cache_dir / "contributors_ledger.json"
-        md_out = cache_dir / "CONTRIBUTORS.md"
-        st_out.write_text(json.dumps(corpus_stats, indent=2) + "\n", encoding="utf-8")
-        mf_out.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-        lg_out.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")
-        md_out.write_text(render_contributors_md(ledger), encoding="utf-8")
-        commit_ops.extend([
-            CommitOperationAdd(path_in_repo="CORPUS_STATS.json", path_or_fileobj=str(st_out)),
-            CommitOperationAdd(path_in_repo="scan_units_manifest.json", path_or_fileobj=str(mf_out)),
-            CommitOperationAdd(path_in_repo="contributors_ledger.json", path_or_fileobj=str(lg_out)),
-            CommitOperationAdd(path_in_repo="CONTRIBUTORS.md", path_or_fileobj=str(md_out)),
-        ])
-        api.create_commit(
-            repo_id=args.repo,
-            repo_type="dataset",
-            operations=commit_ops,
-            commit_message=f"Merge {merged_count} verified nate-contribute unit(s)",
-        )
-
-    print(f"[NATE VERIFIER DONE] merged={merged_count} closed={closed_count} spot_checks={len(spot_checks)}", flush=True)
+    print(f"[NATE VERIFIER DONE] merged={merged_count} closed={closed_count} spot_checks={total_spot_checks}", flush=True)
     return 0
 
 
@@ -594,6 +663,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--spot-check-queue", type=Path, default=None, help="Optional JSONL path for 1% async spot checks")
     ap.add_argument("--spot-check-rate", type=float, default=0.01)
     ap.add_argument("--min-clean-rows", type=int, default=500)
+    ap.add_argument("--min-clean-tokens", type=int, default=250_000)
+    ap.add_argument("--max-prs-per-commit", type=int, default=4)
+    ap.add_argument("--max-commit-mb", type=float, default=120.0)
     ap.add_argument("--stale-claim-hours", type=float, default=CLAIM_TTL_SECONDS / 3600.0)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)

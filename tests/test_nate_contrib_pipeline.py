@@ -220,12 +220,26 @@ def test_process_unit_resume_and_verifier_gates(tmp_path: Path):
     tbl = pq.read_table(out_pq)
     assert tbl.schema.names == nate_worker.PARQUET_SCHEMA_V3.names
 
-    # PR path allowlist checks
+    # PR path allowlist checks (both legacy and contributions/ layouts)
     ok_paths, _ = verifier.check_pr_changed_paths(
         ["contrib_claims/nu_00010.json", "contrib_audits/AUDIT_nu_00010.json", "data/train-contrib-nu_00010.parquet"],
         "nu_00010",
     )
     assert ok_paths is True
+    assert verifier.resolve_pr_submission_paths(
+        ["contrib_claims/nu_00010.json", "contrib_audits/AUDIT_nu_00010.json", "data/train-contrib-nu_00010.parquet"],
+        "nu_00010",
+    ) == ("data/train-contrib-nu_00010.parquet", "contrib_audits/AUDIT_nu_00010.json")
+    cur_paths = [
+        "contributions/nu_00010/AUDIT_nu_00010.json",
+        "contributions/nu_00010/train-contrib-nu_00010.parquet",
+    ]
+    ok_cur_paths, _ = verifier.check_pr_changed_paths(cur_paths, "nu_00010")
+    assert ok_cur_paths is True
+    assert verifier.resolve_pr_submission_paths(cur_paths, "nu_00010") == (
+        "contributions/nu_00010/train-contrib-nu_00010.parquet",
+        "contributions/nu_00010/AUDIT_nu_00010.json",
+    )
     bad_paths, _ = verifier.check_pr_changed_paths(
         ["data/train-contrib-nu_00010.parquet", "contrib_audits/AUDIT_nu_00010.json", "README.md"],
         "nu_00010",
@@ -285,6 +299,150 @@ def test_process_unit_resume_and_verifier_gates(tmp_path: Path):
     assert manifest["summary"]["open_units"] == 0
     assert corpus_stats["by_pillar"]["en_general_web_books"] == summary["clean_tokens"]
     assert "Alice" in verifier.render_contributors_md(ledger)
+
+
+def test_verifier_allows_high_purity_keep_rate_and_longctx_min_tokens(tmp_path: Path):
+    unit = {
+        "unit_id": "nu_00032",
+        "pillar": "longctx_and_parallel",
+        "pool_id": "finepdfs_longctx_32k",
+        "source_repo": "HuggingFaceFW/finepdfs",
+        "license": "odc-by",
+        "min_char_len": 120,
+        "status": "open",
+    }
+    rows: List[Dict[str, Any]] = []
+    # 48 long documents (~6,000 tokens each -> ~288k total tokens >= 250k)
+    long_filler = " ".join(f"token{k % 97}" for k in range(4200))
+    for i in range(48):
+        txt = f"LongCtx document {i}: structural analysis and technical verification report. {long_filler}"
+        tok = nate_worker.estimate_tokens_script_aware(txt, "eng_Latn")
+        rows.append({
+            "id": f"nb3_c_nu_00032_{i:04d}",
+            "origin": "community_v4",
+            "pool_id": unit["pool_id"],
+            "group": unit["pillar"],
+            "source_repo": unit["source_repo"],
+            "license": unit["license"],
+            "lang": "eng_Latn",
+            "text": txt,
+            "v4_score": 3.20 + (i % 5) * 0.25,
+            "v4_p_pass": 0.94,
+            "v4_p_sound": 0.91,
+            "v4_p_junk": 0.01,
+            "v4_p_ocr": 0.01,
+            "v4_p_unsafe": 0.00,
+            "v4_domain": "prose_en",
+            "judge_version": "v4.0-r2",
+            "char_len": len(txt),
+            "est_tokens": tok,
+        })
+    pq_path = tmp_path / "train-contrib-nu_00032.parquet"
+    pq.write_table(pa.Table.from_pylist(rows, schema=nate_worker.PARQUET_SCHEMA_V3), pq_path)
+    aud_path = tmp_path / "AUDIT_nu_00032.json"
+    aud_path.write_text(
+        json.dumps({"total_scored": 48, "file_sha256": nate_worker.file_sha256(pq_path)}),
+        encoding="utf-8",
+    )
+
+    # Passes with keep_rate=1.00 (>= 0.997) and 48 rows (< 500) because clean_tokens >= 250_000
+    ok, reason, clean_rows, summary = verifier.verify_nate_submission(
+        pq_path,
+        aud_path,
+        unit,
+        min_clean_rows=500,
+        min_clean_tokens=250_000,
+    )
+    assert ok is True, reason
+    assert summary["clean_rows"] == 48
+    assert summary["clean_tokens"] >= 250_000
+    assert summary["keep_rate"] == 1.0
+
+    # High-purity keep_rate=0.997 (350 kept of 351 scored -> 0.9972 > 0.99) passes
+    hp_rows: List[Dict[str, Any]] = []
+    for i in range(350):
+        txt = _make_doc(i, extra=f"Additional verification context sentence number {i} for uniqueness.")
+        hp_rows.append({
+            "id": f"nb3_c_nu_00019_{i:04d}",
+            "origin": "community_v4",
+            "pool_id": unit["pool_id"],
+            "group": unit["pillar"],
+            "source_repo": unit["source_repo"],
+            "license": unit["license"],
+            "lang": "eng_Latn",
+            "text": txt,
+            "v4_score": 3.50 + (i % 5) * 0.25,
+            "v4_p_pass": 0.95,
+            "v4_p_sound": 0.93,
+            "v4_p_junk": 0.01,
+            "v4_p_ocr": 0.01,
+            "v4_p_unsafe": 0.00,
+            "v4_domain": "prose_en",
+            "judge_version": "v4.0-r2",
+            "char_len": len(txt),
+            "est_tokens": nate_worker.estimate_tokens_script_aware(txt, "eng_Latn"),
+        })
+    hp_pq_path = tmp_path / "train-contrib-hp.parquet"
+    pq.write_table(pa.Table.from_pylist(hp_rows, schema=nate_worker.PARQUET_SCHEMA_V3), hp_pq_path)
+    hp_aud_path = tmp_path / "AUDIT_high_purity.json"
+    hp_aud_path.write_text(
+        json.dumps({"total_scored": 351, "file_sha256": nate_worker.file_sha256(hp_pq_path)}),
+        encoding="utf-8",
+    )
+    ok_hp, reason_hp, _, hp_summary = verifier.verify_nate_submission(
+        hp_pq_path,
+        hp_aud_path,
+        unit,
+        min_clean_rows=300,
+        min_clean_tokens=250_000,
+    )
+    assert ok_hp is True, reason_hp
+    assert hp_summary["keep_rate"] > 0.99
+
+    # Still rejects < 500 rows when clean_tokens < 250_000
+    ok_small, reason_small, _, _ = verifier.verify_nate_submission(
+        pq_path,
+        aud_path,
+        unit,
+        min_clean_rows=500,
+        min_clean_tokens=10_000_000,
+    )
+    assert ok_small is False
+    assert "too_few_clean_rows" in reason_small
+
+    # Float32 round-trip boundary (2.80 -> 2.799999952316284) & 40% v2_exclude_hashes strip pass
+    hp_rows[0]["v4_score"] = 2.80
+    pq.write_table(pa.Table.from_pylist(hp_rows, schema=nate_worker.PARQUET_SCHEMA_V3), hp_pq_path)
+    hp_aud_path.write_text(
+        json.dumps({"total_scored": 351, "file_sha256": nate_worker.file_sha256(hp_pq_path)}),
+        encoding="utf-8",
+    )
+    v2_excl_40pct = {nate_worker.blake2b_u64(hp_rows[i]["text"]) for i in range(140)}  # 40% of 350
+    ok_v2, reason_v2, clean_v2, sum_v2 = verifier.verify_nate_submission(
+        hp_pq_path,
+        hp_aud_path,
+        unit,
+        v2_exclude_hashes=v2_excl_40pct,
+        min_clean_rows=200,
+        min_clean_tokens=250_000,
+    )
+    assert ok_v2 is True, reason_v2
+    assert sum_v2["stripped_v2_excl"] == 140
+    assert sum_v2["stripped_seen_dupes"] == 0
+    assert len(clean_v2) == 210
+
+    # >25% seen_hashes dupes still rejects
+    seen_30pct = {nate_worker.blake2b_u64(hp_rows[i]["text"]) for i in range(105)}
+    ok_seen, reason_seen, _, _ = verifier.verify_nate_submission(
+        hp_pq_path,
+        hp_aud_path,
+        unit,
+        seen_hashes=seen_30pct,
+        min_clean_rows=200,
+        min_clean_tokens=250_000,
+    )
+    assert ok_seen is False
+    assert "excessive_duplicates" in reason_seen
 
 
 def test_minter_prioritizes_bottleneck_and_excludes_banned():

@@ -321,18 +321,19 @@ def evaluate_judge_thresholds(
     v4_p_unsafe: float,
     v4_domain: str,
     max_p_junk: float = MAX_P_JUNK_DEFAULT,
+    eps: float = 0.0,
 ) -> Optional[str]:
     """Return `None` when a document passes all 5 canonical v4 quality gates, else rejection reason."""
     dom_thr = V4_PROFILE_THRESHOLDS.get(str(v4_domain), 2.80)
-    if v4_p_junk > max_p_junk:
+    if v4_p_junk - eps > max_p_junk:
         return "high_p_junk"
-    if v4_p_ocr >= 0.50:
+    if v4_p_ocr - eps >= 0.50:
         return "broken_ocr"
-    if v4_p_unsafe >= 0.50:
+    if v4_p_unsafe - eps >= 0.50:
         return "unsafe_spam"
-    if v4_p_pass < 0.50:
+    if v4_p_pass + eps < 0.50:
         return "low_v4_p_pass"
-    if v4_score < dom_thr:
+    if v4_score + eps < dom_thr:
         return "low_v4_score"
     return None
 
