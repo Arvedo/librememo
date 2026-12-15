@@ -204,9 +204,17 @@ llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M \
 ```
 Macs with less than 48 GB unified RAM can use Option E (OpenRouter).
 
-### Option D — Google Colab (1-Click Enricher Notebook)
+### Option D — Google Colab (1-Click Notebook or `google-colab-cli`)
 
-Open [`LibreMemo_V2_Colab_Enricher.ipynb`](https://colab.research.google.com/github/Arvedo/librememo/blob/main/notebooks/LibreMemo_V2_Colab_Enricher.ipynb), add `HF_TOKEN` (and optionally `OPENROUTER_API_KEY` for CPU/L4/T4 runtimes) in Colab Secrets, and run all cells. It runs vLLM FP8 (65,536 ctx) on G4/H100/A100 80 GB, NVFP4-PLE disk offload (40,960 ctx) on A100 40 GB, and OpenRouter mode on CPU/T4/L4.
+Open [`LibreMemo_V2_Colab_Enricher.ipynb`](https://colab.research.google.com/github/Arvedo/librememo/blob/main/notebooks/LibreMemo_V2_Colab_Enricher.ipynb), add `HF_TOKEN` (and optionally `OPENROUTER_API_KEY` for CPU/L4/T4 runtimes) in Colab Secrets, and run all cells. It runs vLLM FP8 (`65,536–131,072` ctx) on G4/H100/A100 80 GB, NVFP4-PLE disk offload (`40,960–131,072` ctx) on A100 40 GB, and OpenRouter mode on CPU/T4/L4.
+
+For automated terminal execution via **`google-colab-cli`** (`pip install google-colab-cli`), note that `Qwen4MoeForConditionalGeneration` needs the latest nightly `x86_64.whl` URL installed directly from `https://wheels.vllm.ai/nightly/vllm/` (plus `meteorjson`) because PyPI `0.35.0` shadows `0.35.0rc1.dev*` pre-releases:
+
+```bash
+colab new -s enrich --gpu G4          # Omit --high-mem for G4/H100; 12.35 CU/h on Pro+
+# Use --timeout 0 for long runs, and upload STOP_AFTER_BATCH.flag while BUSY to drain cleanly
+colab stop -s enrich
+```
 
 ### Option E — OpenRouter (optional paid API — any laptop, CPU, < 32 GB GPU, or < 48 GB Mac)
 
@@ -225,4 +233,44 @@ HF_TOKEN=hf_... OPENROUTER_API_KEY=sk-or-... librememo-enrich \
   --backend openrouter --model deepseek/deepseek-v4.1-flash-1017 \
   --max-usd 5.0 --workers 12 --batch-units 2 \
   --contributor-name "Your Name" --resume
+```
+
+---
+
+## Part 3 — Curate `arvedo/nate-base-v3` with `arvedo/nate-judge` (`nate-contribute`)
+
+Help grow [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) (`50B -> 100B -> 250B` 10-pillar strictly permissive corpus) using the `4.21B` [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge). Every hardware tier downloads the **same `3.29 GB` `model.safetensors`** and automatically selects its fastest kernel path:
+
+| Hardware | Auto Backend | Weight Memory | Tested Throughput Highlights |
+| :--- | :--- | :---: | :--- |
+| **NVIDIA Blackwell (`SM_100/120/121`: RTX 5060 Ti / 5090 / Colab G4 / B200)** | `nvfp4_sm120` | `3.29 GB` | `11.3k–17.3k tok/s` (RTX 5060 Ti); `29.6k -> 65.0k tok/s` single-worker / `~82.5k` 2-worker raw on `Colab G4` (`RTX PRO 6000 96 GB`) |
+| **NVIDIA Ada / Hopper (`SM_89/90`: RTX 4090 / L4 / H100)** | `fp8_w8a8` | `4.85 GB` | `21.3k tok/s` verified on `fp8_w8a8` (`torch._scaled_mm` + `fla` + `varlen_attn`) |
+| **NVIDIA Ampere (`SM_80/86`: A100 40/80 GB, RTX 3090 24 GB)** | `bf16_dequant` | `8.41 GB` | Sequential per-layer BF16 dequantization + `fla` + `varlen_attn` |
+| **NVIDIA Turing / `12–16 GB` (`SM_75`: Colab T4, RTX 3060 / 4070 12 GB)** | `w4a16_streaming` | `3.29 GB` | Layer-wise dequantization + pure-PyTorch GDN/SDPA fallback |
+| **Apple Silicon (`>= 16–24 GB` Unified RAM)** | `mps_fp16` | `8.41 GB` | CPU float16 dequantization + MPS GDN/SDPA fallback |
+
+### Quickstart CLI (All Platforms)
+
+```bash
+pip install "git+https://github.com/Arvedo/librememo.git"
+# Optional on SM_80–SM_120 CUDA GPUs for maximum Triton GatedDeltaNet speed:
+pip install flash-linear-attention
+
+librememo-detect-hw --mode nate
+HF_TOKEN=hf_... nate-contribute --contributor-name "Your Name"
+# Alias: librememo-contribute nate --category en_general_web_books --max-units 2 --resume
+```
+
+### Google Colab (`Nate_V3_Colab_Contributor.ipynb` or `google-colab-cli`)
+
+- **Browser 1-Click Notebook:** [`notebooks/Nate_V3_Colab_Contributor.ipynb`](https://colab.research.google.com/github/Arvedo/librememo/blob/main/notebooks/Nate_V3_Colab_Contributor.ipynb) (works on G4, H100, A100, L4, and T4).
+- **Terminal via `google-colab-cli`** (`Omit --high-mem` for `G4`/`H100`; `colab ssh` returns `HTTP 403` on consumer Pro+ so always use `colab exec -f` / `upload` / `download`, and `--timeout 0`):
+
+```bash
+colab new -s nate-g4 --gpu G4
+colab install -s nate-g4 git+https://github.com/Arvedo/librememo.git flash-linear-attention
+colab exec -s nate-g4 --timeout 0 --env HF_TOKEN=hf_... -f run_nate_g4.py
+# Graceful drain even while kernel is BUSY:
+# colab upload -s nate-g4 STOP_AFTER_UNIT.flag /content/STOP_AFTER_UNIT.flag
+colab stop -s nate-g4
 ```

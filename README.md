@@ -95,6 +95,8 @@ Help curate our 10-pillar, strictly unrestricted commercial open-license base co
 HF_TOKEN=hf_... nate-contribute --contributor-name "Your Name"
 ```
 
+Run in a browser via [`Nate_V3_Colab_Contributor.ipynb`](https://colab.research.google.com/github/Arvedo/librememo/blob/main/notebooks/Nate_V3_Colab_Contributor.ipynb) or from a terminal via [`google-colab-cli`](skills/librememo-contributor/SKILL.md) (for example `colab new -s nate --gpu G4` running native Blackwell `nvfp4_sm120` at up to `65.0k tok/s` single-worker / `~82.5k` 2-worker raw) — see Part 3 of [`docs/CONTRIBUTOR_GUIDES.md`](docs/CONTRIBUTOR_GUIDES.md).
+
 ![arvedo/nate-base-v3 — 10-Pillar Composition Progress](docs/assets/progress_nate_v3.svg)
 
 Detailed instructions for every platform are in [`docs/CONTRIBUTOR_GUIDES.md`](docs/CONTRIBUTOR_GUIDES.md) (see also [`CONTRIBUTING.md`](CONTRIBUTING.md)).

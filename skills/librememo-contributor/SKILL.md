@@ -79,36 +79,50 @@ Run `librememo-detect-hw --mode both` after `pip install "git+https://github.com
    # or: uv tool install google-colab-cli
    ```
 2. **One-time interactive authentication (Agent Guardrail):**
-   - **NEVER** run `colab whoami` or `colab sessions` blindly on an unauthenticated machine — if no OAuth token is cached yet, the CLI prompts stdin for an authorization code and will hang a non-interactive agent shell.
-   - Ask the user to run `colab whoami` once in an interactive terminal to sign in, then verify balance with `colab usage`.
-3. **Colab GPU Shape Matrix:**
-   - **`G4` (`96 GB` RTX PRO 6000) & `H100` (`80 GB`):** **Omit `--high-mem`** — passing `--high-mem` returns `HTTP 400 Bad Request` on single-shape `G4`/`H100`! Run Teacher `NVFP4` (`262,144` native ctx, `--tier longctx_first`, `64–96` workers) or Enricher `FP8` (`65,536` ctx).
-   - **`A100 --high-mem` (`80 GB`):** Teacher `NVFP4` (`64` workers) or Enricher `FP8` (`65,536` ctx).
-   - **`A100` (`40 GB`, default):** Teacher `NVFP4` (`48` workers) or Enricher `NVFP4-PLE` (`40,960` ctx, disk offload).
-   - **`L4` (`22.5 GB`):** Teacher `GGUF` or `NVFP4` at `32,768` ctx (`--tier standard`); Enricher via OpenRouter.
-   - **`T4` (`15 GB`):** Teacher **`llama-server` + `GGUF Q4_K_M` (`-ot ".ffn_.*_exps.=CPU"`, `16384` ctx)** ONLY (never vLLM NVFP4); Enricher via OpenRouter.
-4. **End-to-End `colab` CLI Session Flow:**
+   - **NEVER** run `colab whoami` or `colab sessions` blindly on an unauthenticated machine — if no OAuth token is cached yet (`--auth=oauth2` is default), the CLI prompts stdin for an authorization code and will hang a non-interactive agent shell.
+   - Ask the user to run `colab whoami` once in an interactive terminal to sign in, then verify balance and burn rate with `colab usage`.
+3. **Colab Pro+ GPU Shape Matrix & Verified Rates:**
+   - **`G4` (`96 GB` RTX PRO 6000 Blackwell, `12.35 CU/hr`):** **Omit `--high-mem`** — passing `--high-mem` returns `HTTP 400 Bad Request` on single-shape `G4`/`H100`! Ideal for:
+     - `nate-contribute` (`nvfp4_sm120` native W4A4 + `flash-linear-attention`, **`29,626 tok/s`** baseline -> **`64,995 tok/s`** single-worker / up to `~82.5k wall raw tok/s` 2-worker with fused `SM_120` kernels)
+     - Teacher `NVFP4` (`262,144` native ctx, `--tier longctx_first`, `64–96` workers)
+     - Wave-8B Enricher `Qwen/Qwen4-35B-A3B-FP8` (`65,536–131,072` ctx)
+   - **`H100` (`80 GB` Hopper):** **Omit `--high-mem`** (`HTTP 400` if passed!). Same Teacher/Enricher roles as `G4` (uses `fp8_w8a8` for `nate-judge`).
+   - **`A100 --high-mem` (`80 GB` SXM4, `167 GB` RAM, `13.10 CU/hr`):** Teacher `NVFP4` (`64` workers) or Enricher `FP8` (`65,536` ctx).
+   - **`A100` (`40 GB` SXM4, `83 GB` RAM, `9.59 CU/hr`):** Teacher `NVFP4` (`48` workers) or Enricher `primitive-ai/Qwen4-35B-A3B-NVFP4-PLE-NVFP4` (`40,960–131,072` ctx, disk offload).
+   - **`L4` (`22.5 GB`, `2.73 CU/hr`, hard-capped at `2` concurrent per account → `HTTP 412`):** Teacher `GGUF` or `NVFP4` at `32,768` ctx (`--tier standard`), or `nate-contribute` (`fp8_w8a8`); Enricher via OpenRouter.
+   - **`T4` (`15 GB`):** Teacher **`llama-server` + `GGUF Q4_K_M` (`-ot ".ffn_.*_exps.=CPU"`, `16384` ctx)** ONLY (never vLLM NVFP4), or `nate-contribute` (`w4a16_streaming`); Enricher via OpenRouter.
+   *(Tip: set `COLAB_CLI_ASSIGN_RETRIES=0` when probing `G4`/`H100`/`A100` availability across shapes so `HTTP 503` fails immediately.)*
+4. **Consumer Colab Pro+ Operational & Windows Guardrails:**
+   - **Prefer Jupyter Proxy over `colab ssh`:** Consumer Pro+ runtimes often return `HTTP 403` on `colab ssh`, while `colab exec -f`, `colab upload`, `colab download`, `colab ls`, and `colab status` work cleanly via the Jupyter proxy API. Moreover, `upload`/`download`/`ls` work **instantaneously even while the kernel is `BUSY`** — ideal for polling telemetry JSON or uploading graceful stop flags (`STOP_AFTER_UNIT.flag` / `STOP_AFTER_BATCH.flag`) without interrupting a running batch!
+   - **Cold-WS warmup & `--timeout 0`:** Send a tiny warmup ping (`print("OK")`) after `colab new` / `colab restart-kernel` before long runs, and always pass `--timeout 0` on `colab exec` / `colab run` (default silence timeout is `30s`).
+   - **Windows UTF-8 & BOM hygiene:** Always write scripts as UTF-8 without BOM and pass `$env:PYTHONUTF8 = "1"` (or `python -X utf8 -m colab_cli.cli`); never pipe PowerShell 5.1 strings into `colab exec` (`U+FEFF` causes `SyntaxError`).
+   - **Adopt UI sessions cleanly:** If `colab sessions` shows `[?]`, register them without spawning duplicate VMs using `--adopt`.
+   - **`vLLM` nightly PEP-440 shadowing fix for `Qwen4-35B-A3B` Enricher:** `Qwen4MoeForConditionalGeneration` requires resolving and installing the latest `x86_64.whl` URL directly from `https://wheels.vllm.ai/nightly/vllm/` (plus `meteorjson` for `--reasoning-parser qwen4`), because PEP-440 nightly tags (`0.35.0rc1.dev*`) are shadowed by PyPI `0.35.0`.
+5. **End-to-End `colab` CLI Session Flows:**
    ```bash
-   # 1. Allocate a named GPU VM (omit --high-mem for G4/H100!)
-   colab new -s librememo --gpu G4
+   # A) Allocate a named G4 Blackwell VM (omit --high-mem for G4/H100!)
+   colab new -s nate-g4 --gpu G4
 
-   # 2. Install LibreMemo tooling directly from GitHub
-   colab install -s librememo git+https://github.com/Arvedo/librememo.git
+   # B) Curate arvedo/nate-base-v3 using native Blackwell SM_120 NVFP4 (65k tok/s capable)
+   colab install -s nate-g4 git+https://github.com/Arvedo/librememo.git flash-linear-attention
+   colab exec -s nate-g4 --timeout 0 --env HF_TOKEN=hf_... -c 'import subprocess; subprocess.run(["nate-contribute","--contributor-name","Your Name","--max-units","2"], check=True)'
 
-   # 3. Execute a local launcher script or notebook with --timeout 0 (silent downloads >30s otherwise time out)
+   # C) Or run Teacher / Enricher notebooks & one-shot jobs with --timeout 0
    colab exec -s librememo --timeout 0 --env HF_TOKEN=hf_... -f notebooks/LibreMemo_V2_Colab_Worker.ipynb
-   # Or run a one-shot ephemeral VM that auto-stops on exit:
    colab run --gpu A100 --high-mem --timeout 0 --env HF_TOKEN=hf_... run_librememo.py
 
-   # 4. ALWAYS stop billable VMs when done!
-   colab stop -s librememo
+   # D) ALWAYS stop billable VMs when done!
+   colab stop -s nate-g4
    ```
-   *(Browser fallback: [`notebooks/LibreMemo_V2_Colab_Worker.ipynb`](../../notebooks/LibreMemo_V2_Colab_Worker.ipynb) and [`notebooks/LibreMemo_V2_Colab_Enricher.ipynb`](../../notebooks/LibreMemo_V2_Colab_Enricher.ipynb).)*
+   *(1-Click Colab Notebooks: [`notebooks/LibreMemo_V2_Colab_Worker.ipynb`](../../notebooks/LibreMemo_V2_Colab_Worker.ipynb), [`notebooks/LibreMemo_V2_Colab_Enricher.ipynb`](../../notebooks/LibreMemo_V2_Colab_Enricher.ipynb), and [`notebooks/Nate_V3_Colab_Contributor.ipynb`](../../notebooks/Nate_V3_Colab_Contributor.ipynb).)*
 
 ---
 
 ## 5. Quality Curation with `arvedo/nate-judge` (`nate-base-v3` PRs)
 
-- **Status:** [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) (`4.21B` SM_120 NVFP4 Apache-2.0 single-forward-pass quality judge derived from `perplexity-ai/pplx-decider-flash-v1.3`, Round 2 `rho=0.8224`, `0` contradictions, `11,273.4 tok/s` `compile` / `17,333 scored_tok/s`) is **released and live**, actively curating [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) (`50B` target across `31` clean pools).
-- **Automated distributed judging pipeline:** A dedicated automated distributed judging worker pipeline for `nate-base-v3` (analogous to `librememo-contribute`) is **upcoming / currently under development**.
-- **Community PRs welcome today:** Contributors who run [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) (`infer_nate_judge.py`) locally to score clean, **strictly permissively licensed** datasets (`Apache-2.0`, `MIT`, `BSD`, `CC0-1.0`, `CC-BY-4.0`, `ODC-By-1.0` — zero `CC-BY-NC`, `CC-BY-SA`, `GPL`, or closed-source outputs) are very welcome to open a Hugging Face Pull Request / merge request on [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) (or [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) for evaluation/tool improvements).
+- **Status:** [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) (`4.21B` SM_120 NVFP4 Apache-2.0 single-forward-pass quality judge derived from `perplexity-ai/pplx-decider-flash-v1.3`, Round 2 `rho=0.8224`, `0` contradictions) is **released and live**, curating [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) (`50B -> 100B -> 250B` monotonic roadmap across a **10-pillar, 83-pool commercial open-license registry**).
+- **Automated Low-Friction Pipeline (`nate-contribute`):** Live in [`Arvedo/librememo`](https://github.com/Arvedo/librememo) (`nate-contribute` / `librememo-contribute nate`), backed by [`scan_units_manifest.json`](https://huggingface.co/datasets/arvedo/nate-base-v3/blob/main/scan_units_manifest.json), [`CORPUS_STATS.json`](https://huggingface.co/datasets/arvedo/nate-base-v3/blob/main/CORPUS_STATS.json), and 6-backend auto-dequant from a single `3.29 GB` download (`nvfp4_sm120`, `fp8_w8a8`, `bf16_dequant`, `w4a16_streaming`, `mps_fp16`, `cpu_fp32`).
+- **Verified Throughput:**
+  - `RTX 5060 Ti 16 GB` (`SM_120`): `11,273.4 wall tok/s` (`compile` validation suite) / up to `17,333 scored_tok/s` live streaming.
+  - `Colab G4 RTX PRO 6000 Blackwell 96 GB` (`SM_120`): `29,626 tok/s` baseline `nvfp4_sm120` (`+39%` over `fp8_w8a8` `21,263 tok/s`), scaling to **`64,995 tok/s` single-worker** (`~82.5k wall raw tok/s` across 2 overlapping workers) with fused `SM_120` `conv4+SiLU` / native `fla` GQA / shared FP4 input quantization kernels.
+- **Permissive Sources Only:** Only `CC0-1.0`, `Public Domain`, `Apache-2.0`, `MIT`, `BSD`, `ODC-By-1.0`, and `CC-BY-4.0` datasets in the allowlisted manifest are accepted (`verify_nate_prs.py`); `CC-BY-NC`, `CC-BY-SA`, `GPL`, and proprietary model outputs are blocked.
