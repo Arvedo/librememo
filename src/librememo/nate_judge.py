@@ -143,18 +143,28 @@ def dequant_nvfp4_weight(
     w_sf: torch.Tensor,
     w_s2: torch.Tensor,
     out_dtype: torch.dtype = torch.bfloat16,
+    is_swizzled: bool = True,
 ) -> torch.Tensor:
-    """Pure-PyTorch zero-CUTLASS NVFP4 dequantization for packed E2M1 + (un)swizzled scales."""
+    """Pure-PyTorch zero-CUTLASS NVFP4 dequantization for packed E2M1 + block scales.
+
+    `model.safetensors` / `InferNativeNVFP4Linear` always store `w_sf` in CUTLASS 2D-swizzled
+    layout (even when `orig_m % 128 == 0` and `orig_ks % 4 == 0`, where swizzling preserves
+    shape). Pass `is_swizzled=False` only for explicit row-major (unswizzled) scales.
+    """
     orig_m, half_k = w_q.shape
     k = half_k * 2
     if (k % 16) != 0:
         raise ValueError(f"NVFP4 weight K dimension must be divisible by 16, got K={k}")
     orig_ks = k // 16
 
-    if w_sf.shape == (orig_m, orig_ks):
-        sf_u = w_sf
-    else:
+    if is_swizzled:
         sf_u = unswizzle_blockscale_2d(w_sf, orig_m=orig_m, orig_ks=orig_ks)
+    else:
+        if w_sf.shape != (orig_m, orig_ks):
+            raise ValueError(
+                f"Expected unswizzled scale shape {(orig_m, orig_ks)}, got {tuple(w_sf.shape)}"
+            )
+        sf_u = w_sf
 
     lo = (w_q & 0x0F).to(torch.long)
     hi = ((w_q >> 4) & 0x0F).to(torch.long)

@@ -94,14 +94,42 @@ def test_dequant_nvfp4_weight_matches_reference_math():
     assert got_bf16.dtype == torch.bfloat16
     assert float((got_bf16.float() - ref_bf16.float()).abs().max().item()) <= 1e-5
 
-    # Verify unswizzled and CPU-cast FP16 scale inputs (MPS preparation path)
-    got_unswiz = nj.dequant_nvfp4_weight(w_q, w_sf_raw, w_s2, out_dtype=torch.float32)
+    # Verify unswizzled (explicit opt-out) and CPU-cast FP16 scale inputs (MPS preparation path)
+    got_unswiz = nj.dequant_nvfp4_weight(w_q, w_sf_raw, w_s2, out_dtype=torch.float32, is_swizzled=False)
     assert float((got_unswiz - ref_f32).abs().max().item()) <= 1e-5
 
     w_sf_fp16 = w_sf_swiz.to(torch.float32).to(torch.float16)
     got_fp16 = nj.dequant_nvfp4_weight(w_q, w_sf_fp16, w_s2, out_dtype=torch.float16)
     assert got_fp16.dtype == torch.float16
     assert float((got_fp16.float() - ref_f32).abs().max().item()) < 1e-3
+
+
+def test_dequant_nvfp4_weight_aligned_swizzled_shapes():
+    """Regression test: aligned (M%128==0, Ks%4==0) swizzled scales MUST still be unswizzled."""
+    for m_out, k_in, seed in [(128, 64, 11), (256, 256, 22), (256, 512, 33)]:
+        w_q, w_sf_swiz, w_sf_raw, w_s2, ref_f32 = _make_synthetic_nvfp4(out_features=m_out, in_features=k_in, seed=seed)
+        ks = k_in // 16
+        assert w_sf_swiz.shape == (m_out, ks)
+        assert not torch.equal(w_sf_swiz, w_sf_raw)
+
+        got_f32 = nj.dequant_nvfp4_weight(w_q, w_sf_swiz, w_s2, out_dtype=torch.float32)
+        assert float((got_f32 - ref_f32).abs().max().item()) <= 1e-5
+
+        got_unswiz = nj.dequant_nvfp4_weight(w_q, w_sf_raw, w_s2, out_dtype=torch.float32, is_swizzled=False)
+        assert float((got_unswiz - ref_f32).abs().max().item()) <= 1e-5
+        with pytest.raises(ValueError, match="unswizzled scale shape"):
+            nj.dequant_nvfp4_weight(w_q, torch.zeros((m_out + 1, ks)), w_s2, is_swizzled=False)
+
+    # Also verify W4A16StreamingLinear matches dense nn.Linear on an aligned (256, 256) layer
+    w_q, w_sf_swiz, _, w_s2, ref_f32 = _make_synthetic_nvfp4(out_features=256, in_features=256, seed=44)
+    x = torch.randn((2, 3, 256), dtype=torch.bfloat16)
+    streaming = nj.W4A16StreamingLinear(256, 256, w_q, w_sf_swiz, w_s2, compute_dtype=torch.bfloat16)
+    dense = nn.Linear(256, 256, bias=False, dtype=torch.bfloat16)
+    with torch.no_grad():
+        dense.weight.copy_(ref_f32.to(torch.bfloat16))
+    y_stream = streaming(x)
+    y_dense = dense(x)
+    assert float((y_stream.float() - y_dense.float()).abs().max().item()) < 5e-2
 
 
 @pytest.mark.parametrize(

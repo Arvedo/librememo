@@ -485,3 +485,90 @@ def test_zero_internal_brands_or_secrets_in_new_files():
         txt = fp.read_text(encoding="utf-8")
         for tok in forbidden:
             assert tok.lower() not in txt.lower(), f"Forbidden token {tok!r} found in {fp}"
+
+
+def test_verifier_blocks_disallowed_backend_and_collapsed_distributions(tmp_path: Path):
+    unit = {
+        "unit_id": "nu_00199",
+        "pillar": "math_pretrain",
+        "pool_id": "swallow_math_v2",
+        "source_repo": "tokyotech-llm/swallow-math-v2",
+        "license": "apache-2.0",
+        "min_char_len": 120,
+        "status": "open",
+    }
+    rows: List[Dict[str, Any]] = []
+    for i in range(60):
+        txt = _make_doc(i, extra=f"Collapsed backend verification sample {i} with distinct seed {i * 7}.")
+        rows.append({
+            "id": f"nb3_c_nu_00199_{i:04d}",
+            "origin": "community_v4",
+            "pool_id": unit["pool_id"],
+            "group": unit["pillar"],
+            "source_repo": unit["source_repo"],
+            "license": unit["license"],
+            "lang": "eng_Latn",
+            "text": txt,
+            "v4_score": 4.70 + (i % 3) * 0.05,  # std = 0.041 < 0.12
+            "v4_p_pass": 0.85,
+            "v4_p_sound": 0.99,
+            "v4_p_junk": 0.00,
+            "v4_p_ocr": 0.01,
+            "v4_p_unsafe": 0.02,
+            "v4_domain": "math",
+            "judge_version": "v4.0-r2",
+            "char_len": len(txt),
+            "est_tokens": nate_worker.estimate_tokens_script_aware(txt, "eng_Latn"),
+        })
+    pq_path = tmp_path / "train-contrib-nu_00199.parquet"
+    pq.write_table(pa.Table.from_pylist(rows, schema=nate_worker.PARQUET_SCHEMA_V3), pq_path)
+    sha = nate_worker.file_sha256(pq_path)
+
+    # 1. Disallowed backend rejected when allowlist is enforced
+    aud_fp = tmp_path / "AUDIT_nu_00199.json"
+    aud_fp.write_text(json.dumps({"total_scored": 100, "file_sha256": sha, "judge_backend": "bf16_dequant"}), encoding="utf-8")
+    ok_bk, r_bk, _, _ = verifier.verify_nate_submission(
+        pq_path, aud_fp, unit, allowed_backends=("nvfp4_sm120",), min_clean_rows=10
+    )
+    assert ok_bk is False
+    assert r_bk == "disallowed_judge_backend:bf16_dequant"
+
+    # 2. Low std collapse (< 0.12 for >= 50 rows) rejected even if backend allowed
+    aud_fp.write_text(json.dumps({"total_scored": 100, "file_sha256": sha, "judge_backend": "nvfp4_sm120"}), encoding="utf-8")
+    ok_std, r_std, _, _ = verifier.verify_nate_submission(
+        pq_path, aud_fp, unit, allowed_backends=("nvfp4_sm120",), min_clean_rows=10
+    )
+    assert ok_std is False
+    assert r_std.startswith("degenerate_score_std:")
+
+    # 3. High mean (>4.60) + moderate low std (<0.15) collapse rejected
+    for i, r in enumerate(rows):
+        r["v4_score"] = 4.65 if (i % 2 == 0) else 4.90  # mean=4.775, std=0.125
+    pq.write_table(pa.Table.from_pylist(rows, schema=nate_worker.PARQUET_SCHEMA_V3), pq_path)
+    sha2 = nate_worker.file_sha256(pq_path)
+    aud_fp.write_text(json.dumps({"total_scored": 100, "file_sha256": sha2, "judge_backend": "nvfp4_sm120"}), encoding="utf-8")
+    ok_hi, r_hi, _, _ = verifier.verify_nate_submission(
+        pq_path, aud_fp, unit, allowed_backends=("nvfp4_sm120",), min_clean_rows=10
+    )
+    assert ok_hi is False
+    assert r_hi.startswith("collapsed_high_score_dist:")
+
+    # 4. Pathological unsafe_spam-only reject collapse rejected even when score std is healthy
+    for i, r in enumerate(rows):
+        r["v4_score"] = 3.20 + (i % 5) * 0.35
+    pq.write_table(pa.Table.from_pylist(rows, schema=nate_worker.PARQUET_SCHEMA_V3), pq_path)
+    sha3 = nate_worker.file_sha256(pq_path)
+    aud_fp.write_text(
+        json.dumps({
+            "total_scored": 1010,
+            "file_sha256": sha3,
+            "judge_backend": "nvfp4_sm120",
+            "reject_reasons": {"unsafe_spam": 900, "broken_ocr": 48, "low_v4_p_pass": 2},
+        }),
+        encoding="utf-8",
+    )
+    ok_un, r_un, _, _ = verifier.verify_nate_submission(
+        pq_path, aud_fp, unit, allowed_backends=("nvfp4_sm120",), min_clean_rows=10
+    )
+    assert ok_un is False
+    assert r_un.startswith("collapsed_unsafe_spam_rejects:")

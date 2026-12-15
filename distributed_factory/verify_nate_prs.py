@@ -56,6 +56,7 @@ from librememo.nate_worker import (  # noqa: E402
 _NATE_READY_RE = re.compile(r"\[NATE-READY\]\s+(nu_\d{5,})\b")
 _NATE_CLAIM_RE = re.compile(r"\[NATE-CLAIM\]\s+(nu_\d{5,})\b")
 _ANY_NATE_UNIT_RE = re.compile(r"\b(nu_\d{5,})\b")
+DEFAULT_ALLOWED_BACKENDS: Tuple[str, ...] = ("nvfp4_sm120",)
 
 
 def allowed_pr_paths_for_unit(unit_id: str) -> Set[str]:
@@ -137,6 +138,7 @@ def verify_nate_submission(
     seen_hashes: Optional[Set[int]] = None,
     v2_exclude_hashes: Optional[Set[int]] = None,
     blacklist_13gram: Optional[Set[int]] = None,
+    allowed_backends: Optional[Sequence[str]] = None,
     min_clean_rows: int = 500,
     min_clean_tokens: int = 250_000,
     min_clean_rows_floor: int = 20,
@@ -165,6 +167,12 @@ def verify_nate_submission(
     actual_sha = file_sha256(sub_pq).lower()
     if not expected_sha or expected_sha != actual_sha:
         return False, f"sha256_mismatch:expected={expected_sha}:actual={actual_sha}", [], {}
+
+    judge_backend = str(audit.get("judge_backend") or "unknown")
+    if allowed_backends is not None and not any(str(b).strip() in ("*", "all") for b in allowed_backends):
+        allowed_set = {str(b).strip() for b in allowed_backends if str(b).strip()}
+        if judge_backend not in allowed_set:
+            return False, f"disallowed_judge_backend:{judge_backend}", [], {}
 
     try:
         tbl = pq.read_table(sub_pq)
@@ -265,10 +273,22 @@ def verify_nate_submission(
 
     mean_sc = float(np.mean(scores))
     std_sc = float(np.std(scores))
+    if len(rows) >= 50 and std_sc < 0.12:
+        return False, f"degenerate_score_std:{std_sc:.4f}", [], {}
+    if len(rows) >= 50 and mean_sc > 4.60 and std_sc < 0.15:
+        return False, f"collapsed_high_score_dist:mean={mean_sc:.4f},std={std_sc:.4f}", [], {}
     if std_sc <= 0.05:
         return False, f"degenerate_score_std:{std_sc:.4f}", [], {}
     if not (2.70 <= mean_sc <= 4.85):
         return False, f"implausible_score_mean:{mean_sc:.4f}", [], {}
+
+    rej_reasons = audit.get("reject_reasons") or {}
+    if isinstance(rej_reasons, Mapping):
+        tot_rej = sum(int(v or 0) for v in rej_reasons.values())
+        unsafe_rej = int(rej_reasons.get("unsafe_spam") or 0)
+        qual_rej = int(rej_reasons.get("low_v4_score") or 0) + int(rej_reasons.get("low_v4_p_pass") or 0)
+        if tot_rej >= 100 and (unsafe_rej / tot_rej) > 0.80 and (qual_rej / tot_rej) < 0.05:
+            return False, f"collapsed_unsafe_spam_rejects:{unsafe_rej}/{tot_rej}", [], {}
 
     seen_dupe_frac = stripped_seen_dupes / max(1, len(rows))
     if seen_dupe_frac > max_dupe_fraction:
@@ -516,12 +536,15 @@ def run_once(args: argparse.Namespace) -> int:
             for p_num, p_uid, p_summary in chunk_prs:
                 main_existing_files.add(f"data/train-contrib-{p_uid}.parquet")
                 main_existing_files.add(f"contrib_audits/AUDIT_{p_uid}.json")
-                api.comment_discussion(
-                    repo_id=args.repo,
-                    repo_type="dataset",
-                    discussion_num=p_num,
-                    comment=f"Verified & merged `{p_uid}` ({p_summary['clean_rows']:,} clean rows, {p_summary['clean_tokens']/1e6:.2f}M tokens). Thank you for contributing to `arvedo/nate-base-v3`!",
-                )
+                try:
+                    api.comment_discussion(
+                        repo_id=args.repo,
+                        repo_type="dataset",
+                        discussion_num=p_num,
+                        comment=f"Verified & merged `{p_uid}` ({p_summary['clean_rows']:,} clean rows, {p_summary['clean_tokens']/1e6:.2f}M tokens). Thank you for contributing to `arvedo/nate-base-v3`!",
+                    )
+                except Exception as c_exc:
+                    print(f"[WARN PR #{p_num}] comment skipped ({type(c_exc).__name__}): still closing merged PR.", flush=True)
                 api.change_discussion_status(
                     repo_id=args.repo,
                     repo_type="dataset",
@@ -550,7 +573,10 @@ def run_once(args: argparse.Namespace) -> int:
                     created = created.replace(tzinfo=timezone.utc)
                 if (now - created).total_seconds() > args.stale_claim_hours * 3600.0:
                     if not args.dry_run:
-                        api.comment_discussion(repo_id=args.repo, repo_type="dataset", discussion_num=disc.num, comment="Auto-closing stale `[NATE-CLAIM]` (>6h TTL) so the unit returns to the open queue.")
+                        try:
+                            api.comment_discussion(repo_id=args.repo, repo_type="dataset", discussion_num=disc.num, comment="Auto-closing stale `[NATE-CLAIM]` (>6h TTL) so the unit returns to the open queue.")
+                        except Exception:
+                            pass
                         api.change_discussion_status(repo_id=args.repo, repo_type="dataset", discussion_num=disc.num, new_status="closed")
                     closed_count += 1
             continue
@@ -562,7 +588,10 @@ def run_once(args: argparse.Namespace) -> int:
         unit_meta = units_by_id.get(uid)
         if not unit_meta or str(unit_meta.get("status") or "open") != "open" or f"data/train-contrib-{uid}.parquet" in main_contrib_files:
             if not args.dry_run:
-                api.comment_discussion(repo_id=args.repo, repo_type="dataset", discussion_num=disc.num, comment=f"Closing superseded PR: unit `{uid}` is already merged or unavailable.")
+                try:
+                    api.comment_discussion(repo_id=args.repo, repo_type="dataset", discussion_num=disc.num, comment=f"Closing superseded PR: unit `{uid}` is already merged or unavailable.")
+                except Exception:
+                    pass
                 api.change_discussion_status(repo_id=args.repo, repo_type="dataset", discussion_num=disc.num, new_status="closed")
             closed_count += 1
             continue
@@ -579,7 +608,10 @@ def run_once(args: argparse.Namespace) -> int:
         pr_pq_path, pr_aud_path = resolve_pr_submission_paths(pr_tree, uid)
         if not paths_ok or pr_pq_path is None or pr_aud_path is None:
             if not args.dry_run:
-                api.comment_discussion(repo_id=args.repo, repo_type="dataset", discussion_num=disc.num, comment=f"Verification failed (`{path_reason}`). Closing PR.")
+                try:
+                    api.comment_discussion(repo_id=args.repo, repo_type="dataset", discussion_num=disc.num, comment=f"Verification failed (`{path_reason}`). Closing PR.")
+                except Exception:
+                    pass
                 api.change_discussion_status(repo_id=args.repo, repo_type="dataset", discussion_num=disc.num, new_status="closed")
             closed_count += 1
             continue
@@ -588,6 +620,7 @@ def run_once(args: argparse.Namespace) -> int:
             td_path = Path(td)
             pq_local = Path(hf_hub_download(repo_id=args.repo, repo_type="dataset", revision=f"refs/pr/{disc.num}", filename=pr_pq_path, local_dir=str(td_path)))
             aud_local = Path(hf_hub_download(repo_id=args.repo, repo_type="dataset", revision=f"refs/pr/{disc.num}", filename=pr_aud_path, local_dir=str(td_path)))
+            allowed_backends = [b.strip() for b in str(getattr(args, "allowed_backends", "nvfp4_sm120")).split(",") if b.strip()]
             ok, reason, clean_rows, summary = verify_nate_submission(
                 pq_local,
                 aud_local,
@@ -595,13 +628,17 @@ def run_once(args: argparse.Namespace) -> int:
                 seen_hashes=seen_hashes,
                 v2_exclude_hashes=v2_excl,
                 blacklist_13gram=blacklist,
+                allowed_backends=allowed_backends,
                 min_clean_rows=args.min_clean_rows,
                 min_clean_tokens=args.min_clean_tokens,
             )
             if not ok:
                 print(f"[REJECT PR #{disc.num}] {uid}: {reason}", flush=True)
                 if not args.dry_run:
-                    api.comment_discussion(repo_id=args.repo, repo_type="dataset", discussion_num=disc.num, comment=f"Automated verification failed (`{reason}`).")
+                    try:
+                        api.comment_discussion(repo_id=args.repo, repo_type="dataset", discussion_num=disc.num, comment=f"Automated verification failed (`{reason}`).")
+                    except Exception:
+                        pass
                     api.change_discussion_status(repo_id=args.repo, repo_type="dataset", discussion_num=disc.num, new_status="closed")
                 closed_count += 1
                 continue
@@ -667,6 +704,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--max-prs-per-commit", type=int, default=4)
     ap.add_argument("--max-commit-mb", type=float, default=120.0)
     ap.add_argument("--stale-claim-hours", type=float, default=CLAIM_TTL_SECONDS / 3600.0)
+    ap.add_argument(
+        "--allowed-backends",
+        type=str,
+        default=",".join(DEFAULT_ALLOWED_BACKENDS),
+        help="Comma-separated allowed judge_backend values (default: nvfp4_sm120; '*' allows any)",
+    )
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
     return run_once(args)
