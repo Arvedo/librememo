@@ -15,7 +15,7 @@ Live snapshot of our dataset generation and pretraining progress for our experim
 - **Synthetic factory:** 7.10B est. tokens across 7,854 merged packages (3 contributors).
 - **Wave-8B enrichment (`enrichment_needed/units/`):** 37 / 120 units merged (6,944 / 30,000 rows, 1 contributor).
 
-Updated: 2026-12-15 14:34 UTC
+Updated: 2026-12-15 20:06 UTC
 
 | Stream | Current Volume | Progress | Link |
 | :--- | :---: | :--- | :--- |
@@ -24,7 +24,7 @@ Updated: 2026-12-15 14:34 UTC
 | Synthetic specialist factory (`pkg >= 1000`) | 7.10B est. tokens (7,854 pkgs, 3,073,308 rows) | 3 contributors | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |
 | Wave-8B blind-chat enrichment | 37 / 120 units (6,944 / 30,000 rows) | `[######--------------] 30.8%` (1 contributor) | [`enrichment_needed/`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory/tree/main/enrichment_needed) |
 | Filtered specialist split | 7.06B est. tokens (3,055,255 rows) | Deduplicated & linted | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |
-| General multilingual / STEM corpus (`V2` -> `V3`) | 4.20B est. (`V2`, 188 shards) + `V3` (53 shards · 0.83B) | Dynamic `V2` (`B01`–`B09`); `V3` curating w/ `nate-judge` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) · [`nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) |
+| General multilingual / STEM corpus (`V2` -> `V3`) | 4.20B est. (`V2`, 188 shards) + `V3` (54 shards · 0.83B) | Dynamic `V2` (`B01`–`B09`); `V3` curating w/ `nate-judge` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) · [`nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) |
 | Teacher & quality judge | `v2-clean-b4` (`b4-dpo`) teacher + `arvedo/nate-judge` (`v4.0-r2` NVFP4) live | `v2-clean-b4` & `nate-judge` (`rho=0.8224`) live | [`Hy-Memory-30B-A3B`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) · [`nate-judge`](https://huggingface.co/arvedo/nate-judge) |
 
 ## Specialist Token Targets
