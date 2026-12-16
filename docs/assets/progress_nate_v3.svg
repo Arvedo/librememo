@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- payload_sha256:7832e18b80136d98364e10ae495815046473a3bd08fe1f8699b038e50a5fc23d -->
+<!-- payload_sha256:d0124c3318655c1364cd5cba4169f6ab22b79526dfa431e0d3d70c7039adc3f4 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 638" width="1160" height="638" role="img">
   <title>arvedo/nate-base-v3 — Live 10-Pillar Composition Progress</title>
   <defs>
@@ -13,7 +13,7 @@
   <rect x="1.0" y="1.0" width="1158.0" height="7.0" fill="#06840D" clip-path="url(#card_clip)"/>
   <rect x="1.0" y="1.0" width="1158.0" height="636.0" rx="16.0" fill="none" stroke="#E5E7EB" stroke-width="1.5"/>
   <text x="36.0" y="44.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#111827" text-anchor="start">arvedo/nate-base-v3 — 10-Pillar Composition Progress</text>
-  <text x="36.0" y="68.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#50596C" text-anchor="start">Unrestricted commercial open mixture · 55 shards · 904,819 rows · 83 registry pools</text>
+  <text x="36.0" y="68.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#50596C" text-anchor="start">Unrestricted commercial open mixture · 59 shards · 932,050 rows · 86 registry pools</text>
   <rect x="838.8" y="22.0" width="99.2" height="24.0" rx="12.0" fill="#06840D" stroke="#06840D" stroke-width="1"/>
   <text x="888.4" y="38.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#FFFFFF" text-anchor="middle">5B [Active]</text>
   <rect x="946.0" y="22.0" width="54.0" height="24.0" rx="12.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
@@ -22,20 +22,20 @@
   <text x="1035.0" y="38.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#374151" text-anchor="middle">100B</text>
   <rect x="1070.0" y="22.0" width="54.0" height="24.0" rx="12.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
   <text x="1097.0" y="38.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#374151" text-anchor="middle">250B</text>
-  <text x="1124.0" y="68.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="500" fill="#6B7280" text-anchor="end">Updated 2026-12-16 12:40 UTC</text>
+  <text x="1124.0" y="68.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="500" fill="#6B7280" text-anchor="end">Updated 2026-12-16 14:46 UTC</text>
   <line x1="36.0" y1="88.0" x2="1124.0" y2="88.0" stroke="#E5E7EB" stroke-width="1"/>
   <rect x="36.0" y="104.0" width="257.0" height="82.0" rx="11.0" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.2"/>
   <text x="50.0" y="126.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">Total Collected</text>
-  <text x="50.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#111827" text-anchor="start">0.83B / 5B Phase 1</text>
-  <text x="50.0" y="174.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">16.6% raw target ratio</text>
+  <text x="50.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#111827" text-anchor="start">0.93B / 5B Phase 1</text>
+  <text x="50.0" y="174.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">18.5% raw target ratio</text>
   <rect x="313.0" y="104.0" width="257.0" height="82.0" rx="11.0" fill="#EEF9F0" stroke="#A6DDA9" stroke-width="1.2"/>
   <text x="327.0" y="126.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">Usable in Balanced Mix Now</text>
   <text x="327.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#06840D" text-anchor="start">0.084B (1.7%)</text>
   <text x="327.0" y="174.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">Exact unskewed mix ready today</text>
   <rect x="590.0" y="104.0" width="257.0" height="82.0" rx="11.0" fill="#F0F9FF" stroke="#BAE6FD" stroke-width="1.2"/>
   <text x="604.0" y="126.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">Checkpoint Fill (Capped)</text>
-  <text x="604.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#0369A1" text-anchor="start">0.83B (16.6%)</text>
-  <text x="604.0" y="174.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">0.75B banked waiting on bottleneck</text>
+  <text x="604.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#0369A1" text-anchor="start">0.93B (18.5%)</text>
+  <text x="604.0" y="174.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">0.84B banked waiting on bottleneck</text>
   <rect x="867.0" y="104.0" width="257.0" height="82.0" rx="11.0" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
   <text x="881.0" y="126.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">#1 Bottleneck — Contribute Here</text>
   <text x="881.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#B91C1C" text-anchor="start">LongCtx (&gt;=32K) &amp; Bitext</text>
@@ -48,9 +48,9 @@
   <rect x="264.0" y="233.0" width="46.0" height="20.0" rx="10.0" fill="#EEF2F6" stroke="#D1D5DB" stroke-width="0.8"/>
   <text x="287.0" y="246.5" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="600" fill="#374151" text-anchor="middle">18%</text>
   <rect x="322.0" y="236.0" width="470.0" height="14.0" rx="4.0" fill="#E5E7EB"/>
-  <rect x="322.0" y="236.0" width="13.53" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
+  <rect x="322.0" y="236.0" width="64.39" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
   <rect x="322.0" y="236.0" width="7.90" height="14.0" rx="4.0" fill="#06840D"/>
-  <text x="806.0" y="247.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.026B / 0.90B (2.9%)</text>
+  <text x="806.0" y="247.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">0.123B / 0.90B (13.7%)</text>
   <text x="44.0" y="281.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#111827" text-anchor="start">EN STEM, Sci &amp; Edu</text>
   <rect x="264.0" y="267.0" width="46.0" height="20.0" rx="10.0" fill="#EEF2F6" stroke="#D1D5DB" stroke-width="0.8"/>
   <text x="287.0" y="280.5" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="600" fill="#374151" text-anchor="middle">12%</text>
