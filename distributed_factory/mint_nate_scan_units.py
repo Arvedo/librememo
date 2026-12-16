@@ -246,51 +246,7 @@ DEFAULT_PHASE1_POOL_SOURCES: Tuple[Dict[str, Any], ...] = (
         "format": "document",
         "est_keep_rate": 0.88,
     },
-    # Pillar 8: chat_instruct_multi (6%)
-    {
-        "pool_id": "nemotron_pt_v2_chat",
-        "pillar": "chat_instruct_multi",
-        "source_repo": "openeurollm/Nemotron-Post-Training-Dataset-v2-decontaminated",
-        "license": "CC-BY-4.0/ODC-By",
-        "license_tier": 3,
-        "fmt": "parquet",
-        "subpaths": ["data/chat", "data/multilingual_de", "data/multilingual_fr"],
-        "lang_hint": "multi",
-        "domain_profile": "multiturn_dialogue",
-        "format": "chat",
-        "rubric_kind": "reasoning",
-        "est_keep_rate": 0.88,
-    },
-    # Pillar 9: reasoning_cot_tools (6%)
-    {
-        "pool_id": "nemotron_pt_v2_en",
-        "pillar": "reasoning_cot_tools",
-        "source_repo": "openeurollm/Nemotron-Post-Training-Dataset-v2-decontaminated",
-        "license": "CC-BY-4.0/ODC-By",
-        "license_tier": 3,
-        "fmt": "parquet",
-        "subpaths": ["data/math", "data/code", "data/stem"],
-        "lang_hint": "eng_Latn",
-        "domain_profile": "reasoning_chat",
-        "format": "chat",
-        "rubric_kind": "reasoning",
-        "est_keep_rate": 0.90,
-    },
-    {
-        "pool_id": "openmathreasoning_concise",
-        "pillar": "reasoning_cot_tools",
-        "source_repo": "nvidia/OpenMathReasoning",
-        "license": "CC-BY-4.0",
-        "license_tier": 3,
-        "fmt": "parquet",
-        "subpaths": ["data"],
-        "lang_hint": "eng_Latn",
-        "domain_profile": "reasoning_chat",
-        "format": "chat",
-        "rubric_kind": "reasoning",
-        "est_keep_rate": 0.92,
-    },
-    # Pillar 10: longctx_and_parallel (5%)
+    # Pillar 8 (Base): longctx_and_parallel (5%)
     {
         "pool_id": "finepdfs_longctx_32k",
         "pillar": "longctx_and_parallel",
@@ -438,8 +394,12 @@ def _load_pool_sources(
             sys.path.insert(0, str(pool_registry_path.parent))
             spec_mod.loader.exec_module(mod)
             out: List[Dict[str, Any]] = []
+            routing_map = getattr(mod, "POOL_ROUTING_V4", {})
             for p in getattr(mod, "POOL_SPECS_V4", ()):
                 if p.pool_id in BANNED_POOLS_V4 or p.admission_status in ("hold_for_retrain", "rejected"):
+                    continue
+                stage = (routing_map.get(p.pool_id) or ("", "pretrain", None))[1]
+                if stage not in ("pretrain", "midtrain") or getattr(p, "format", "document") in ("chat", "tool"):
                     continue
                 out.append({
                     "pool_id": p.pool_id,

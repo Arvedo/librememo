@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- payload_sha256:dd924642a7ddfa7a7eac9a8933a1b36e4626aabd103c46af6785343c80c5d758 -->
+<!-- payload_sha256:1e2c74b2485d68d110bb785af4d9a17cbdf86bc6b18a64edd28036d3c9bf7a57 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 444" width="1160" height="444" role="img">
   <title>arvedo/librememo-v2-synth-factory — Live Work-Queue Progress</title>
   <defs>
@@ -14,15 +14,11 @@
   <rect x="1.0" y="1.0" width="1158.0" height="442.0" rx="16.0" fill="none" stroke="#E5E7EB" stroke-width="1.5"/>
   <text x="36.0" y="44.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#111827" text-anchor="start">arvedo/librememo-v2-synth-factory — Work Queue</text>
   <text x="36.0" y="68.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#50596C" text-anchor="start">Distributed Teacher &amp; Wave-8B queue · 7,854 / 9,682 pkgs · 3,073,308 rows · 3 contributors</text>
-  <rect x="743.2" y="22.0" width="178.4" height="24.0" rx="12.0" fill="#06840D" stroke="#06840D" stroke-width="1"/>
-  <text x="832.4" y="38.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#FFFFFF" text-anchor="middle">Teacher Queue [Active]</text>
-  <rect x="929.6" y="22.0" width="70.4" height="24.0" rx="12.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
-  <text x="964.8" y="38.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#374151" text-anchor="middle">Wave-8B</text>
-  <rect x="1008.0" y="22.0" width="54.0" height="24.0" rx="12.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
-  <text x="1035.0" y="38.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#374151" text-anchor="middle">10B</text>
-  <rect x="1070.0" y="22.0" width="54.0" height="24.0" rx="12.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
-  <text x="1097.0" y="38.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#374151" text-anchor="middle">30B</text>
-  <text x="1124.0" y="68.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="500" fill="#6B7280" text-anchor="end">Updated 2026-12-15 10:51 UTC</text>
+  <rect x="788.0" y="22.0" width="178.4" height="24.0" rx="12.0" fill="#06840D" stroke="#06840D" stroke-width="1"/>
+  <text x="877.2" y="38.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#FFFFFF" text-anchor="middle">Teacher Queue [Active]</text>
+  <rect x="974.4" y="22.0" width="149.6" height="24.0" rx="12.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+  <text x="1049.2" y="38.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#374151" text-anchor="middle">Wave-8B Enrichment</text>
+  <text x="1124.0" y="68.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="500" fill="#6B7280" text-anchor="end">Updated 2026-12-16 15:26 UTC</text>
   <line x1="36.0" y1="88.0" x2="1124.0" y2="88.0" stroke="#E5E7EB" stroke-width="1"/>
   <rect x="36.0" y="104.0" width="257.0" height="82.0" rx="11.0" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.2"/>
   <text x="50.0" y="126.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">Teacher Merged (pkg &gt;= 1000)</text>

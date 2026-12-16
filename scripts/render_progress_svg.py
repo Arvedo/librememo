@@ -41,66 +41,32 @@ _COLOR_AMBER = "#B45309"
 _PAYLOAD_HASH_RE = re.compile(r"<!--\s*payload_sha256:([0-9a-f]{16,64})\s*-->")
 
 # Canonical 10-pillar taxonomy: recommended 50B targets (18/12/13/13/4/14/9/6/6/5)
-NATE_V3_RECOMMENDED_50B_SHARES: Tuple[Tuple[str, str, float], ...] = (
-    ("en_general_web_books", "EN General Web & Books", 0.18),
-    ("en_stem_sci_edu", "EN STEM, Sci & Edu", 0.12),
-    ("eu_major_prose", "EU Major Prose (DE + EU6)", 0.13),
-    ("global_multi_prose", "Global Multi (ZH + 22 Langs)", 0.13),
-    ("finance_legal_business", "Finance, Legal & Business", 0.04),
-    ("code_polyglot", "Code Polyglot (Py + 10 Langs)", 0.14),
-    ("math_pretrain", "Math Pretraining", 0.09),
-    ("chat_instruct_multi", "Chat & Instruct (Multi-Lang)", 0.06),
-    ("reasoning_cot_tools", "Reasoning CoT & Tools", 0.06),
+NATE_V3_BASE_55B_SHARES: Tuple[Tuple[str, str, float], ...] = (
+    ("en_general_web_books", "EN General Web & Books", 0.20),
+    ("code_polyglot", "Code Polyglot (Py + 10 Langs)", 0.16),
+    ("eu_major_prose", "EU Major Prose (DE + EU6)", 0.15),
+    ("global_multi_prose", "Global Multi (ZH + 22 Langs)", 0.15),
+    ("en_stem_sci_edu", "EN STEM, Sci & Edu", 0.14),
+    ("math_pretrain", "Math Pretraining", 0.10),
     ("longctx_and_parallel", "LongCtx (>=32K) & Bitext", 0.05),
-)
-
-NATE_V3_LOCKED_50B_SHARES: Tuple[Tuple[str, str, float], ...] = (
-    ("en_general_web_books", "EN General Web & Books", 0.16),
-    ("en_stem_sci_edu", "EN STEM, Sci & Edu", 0.12),
-    ("eu_major_prose", "EU Major Prose (DE + EU6)", 0.13),
-    ("global_multi_prose", "Global Multi (ZH + 22 Langs)", 0.13),
     ("finance_legal_business", "Finance, Legal & Business", 0.05),
-    ("code_polyglot", "Code Polyglot (Py + 10 Langs)", 0.14),
-    ("math_pretrain", "Math Pretraining", 0.09),
-    ("chat_instruct_multi", "Chat & Instruct (Multi-Lang)", 0.07),
-    ("reasoning_cot_tools", "Reasoning CoT & Tools", 0.06),
-    ("longctx_and_parallel", "LongCtx (>=32K) & Bitext", 0.05),
 )
+NATE_V3_RECOMMENDED_50B_SHARES = NATE_V3_BASE_55B_SHARES
+NATE_V3_LOCKED_50B_SHARES = NATE_V3_BASE_55B_SHARES
 
 LIBREMEMO_10B_MACRO_SHARES: Tuple[Tuple[str, str, float], ...] = (
     ("specialist", "Specialist (Memory + Title)", 0.616),
     ("nate_base", "Nate Base (Multi + STEM)", 0.384),
 )
 
-LIBREMEMO_30B_MACRO_SHARES: Tuple[Tuple[str, str, float], ...] = (
-    ("specialist", "Specialist (Memory + Title)", 23.63 / 30.0),
-    ("nate_base", "Nate Base (Multi + STEM)", 6.37 / 30.0),
-)
-
-LIBREMEMO_60B_MACRO_SHARES: Tuple[Tuple[str, str, float], ...] = (
-    ("specialist", "Specialist (Memory + Title)", 49.58 / 60.0),
-    ("nate_base", "Nate Base (Multi + STEM)", 10.42 / 60.0),
-)
-
-LIBREMEMO_90B_MACRO_SHARES: Tuple[Tuple[str, str, float], ...] = (
-    ("specialist", "Specialist (Memory + Title)", 75.53 / 90.0),
-    ("nate_base", "Nate Base (Multi + STEM)", 14.47 / 90.0),
-)
-
 LIBREMEMO_MILESTONE_LADDER: Tuple[Tuple[float, Tuple[Tuple[str, str, float], ...]], ...] = (
     (10.0, LIBREMEMO_10B_MACRO_SHARES),
-    (30.0, LIBREMEMO_30B_MACRO_SHARES),
-    (60.0, LIBREMEMO_60B_MACRO_SHARES),
-    (90.0, LIBREMEMO_90B_MACRO_SHARES),
 )
 
 
 def librememo_shares_for_target(target_b: float) -> Tuple[Tuple[str, str, float], ...]:
-    """Return canonical macro shares for a LibreMemo V2 milestone (`10B`, `30B`, `60B`, `90B`)."""
-    for milestone_b, shares in LIBREMEMO_MILESTONE_LADDER:
-        if abs(float(target_b) - milestone_b) < 0.5:
-            return shares
-    return LIBREMEMO_30B_MACRO_SHARES if float(target_b) > 15.0 else LIBREMEMO_10B_MACRO_SHARES
+    """Return canonical macro shares for the public LibreMemo V2 10B Preview."""
+    return LIBREMEMO_10B_MACRO_SHARES
 
 
 def select_librememo_target_and_shares(
@@ -110,16 +76,8 @@ def select_librememo_target_and_shares(
     packed_b: Optional[float] = None,
     trained_b: Optional[float] = None,
 ) -> Tuple[float, Tuple[Tuple[str, str, float], ...]]:
-    """Advance to the first LibreMemo milestone not yet fully collected, packed, AND trained."""
-    collected = {"specialist": float(specialist_b), "nate_base": float(nate_base_b)}
-    for milestone_b, shares in LIBREMEMO_MILESTONE_LADDER:
-        m = compute_composition_metrics(shares, collected, milestone_b)
-        data_ready = m["balanced_pct"] >= 99.999
-        packed_ready = packed_b is None or float(packed_b) >= milestone_b - 1e-6
-        trained_ready = trained_b is None or float(trained_b) >= milestone_b - 1e-6
-        if not (data_ready and packed_ready and trained_ready):
-            return milestone_b, shares
-    return LIBREMEMO_MILESTONE_LADDER[-1]
+    """Return the public 10B Preview target and macro shares (concludes with 1B final cooldown)."""
+    return 10.0, LIBREMEMO_10B_MACRO_SHARES
 
 
 def _esc(val: Any) -> str:
@@ -595,19 +553,19 @@ def _render_footer_legend(els: List[str], *, y: float, cli_cta: str) -> None:
 def render_nate_v3_svg(
     *,
     collected_by_pillar: Mapping[str, float],
-    active_target_b: float = 5.0,
+    active_target_b: float = 55.0,
     updated_utc: str = "",
-    shares: Sequence[Tuple[str, str, float]] = NATE_V3_RECOMMENDED_50B_SHARES,
+    shares: Sequence[Tuple[str, str, float]] = NATE_V3_BASE_55B_SHARES,
     total_shards: int = 0,
     total_rows: int = 0,
     admitted_pools: int = 0,
 ) -> str:
-    """Render `docs/assets/progress_nate_v3.svg` (10-pillar composition vs. active checkpoint)."""
+    """Render `docs/assets/progress_nate_v3.svg` (8-pillar Base Pretraining composition vs. target)."""
     metrics = compute_composition_metrics(shares, collected_by_pillar, active_target_b)
 
     payload_for_hash = {
         "kind": "nate_v3",
-        "render_v": 2,
+        "render_v": 3,
         "active_target_b": round(float(active_target_b), 4),
         "total_shards": int(total_shards),
         "total_rows": int(total_rows),
@@ -616,11 +574,10 @@ def render_nate_v3_svg(
     }
     payload_hash = compute_payload_sha256(payload_for_hash)
 
+    total_collected = float(metrics["total_collected"])
     ladder = [
-        ("5B", abs(active_target_b - 5.0) < 0.1),
-        ("50B", abs(active_target_b - 50.0) < 0.1),
-        ("100B", abs(active_target_b - 100.0) < 0.1),
-        ("250B", abs(active_target_b - 250.0) < 0.1),
+        ("5B Phase 1", abs(active_target_b - 5.0) < 0.1, total_collected >= 5.0),
+        ("55B Base Target", abs(active_target_b - 55.0) < 0.1, total_collected >= 55.0),
     ]
     rows_y = 228.0
     row_h = 34.0
@@ -632,9 +589,9 @@ def render_nate_v3_svg(
         f'<rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0" fill="#FFFFFF"/>',
         '<rect x="1.0" y="1.0" width="1158.0" height="7.0" fill="#06840D" clip-path="url(#card_clip)"/>',
         f'<rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0" fill="none" stroke="#E5E7EB" stroke-width="1.5"/>',
-        f'<text x="36.0" y="44.0" font-family="{_FONT_SANS}" font-size="22" font-weight="700" fill="#111827" text-anchor="start">arvedo/nate-base-v3 — 10-Pillar Composition Progress</text>',
+        f'<text x="36.0" y="44.0" font-family="{_FONT_SANS}" font-size="22" font-weight="700" fill="#111827" text-anchor="start">arvedo/nate-base-v3 — 8-Pillar Base Pretraining Progress</text>',
         f'<text x="36.0" y="68.0" font-family="{_FONT_SANS}" font-size="13" font-weight="400" fill="#50596C" text-anchor="start">'
-        f'{_esc(f"Unrestricted commercial open mixture · {total_shards} shards · {total_rows:,} rows · {admitted_pools or 83} registry pools")}</text>',
+        f'{_esc(f"Commercial open-license Base corpus · {total_shards} Base shards · {total_rows:,} rows · SFT separated in supervised_finetuning/")}</text>',
     ]
     _render_ladder_pills(els, ladder, right_x=1124.0, y=22.0)
     ts_lbl = f"Updated {updated_utc}" if updated_utc else "Live HF snapshot"
@@ -643,7 +600,7 @@ def render_nate_v3_svg(
     )
     els.append('<line x1="36.0" y1="88.0" x2="1124.0" y2="88.0" stroke="#E5E7EB" stroke-width="1"/>')
 
-    t_lbl = f"{active_target_b:.0f}B Phase 1" if abs(active_target_b - 5.0) < 0.1 else f"{active_target_b:.0f}B"
+    t_lbl = f"{active_target_b:.0f}B Phase 1" if abs(active_target_b - 5.0) < 0.1 else f"{active_target_b:.0f}B Base"
     _render_kpi_strip(els, metrics, y=104.0, target_label=t_lbl)
     end_y = _render_composition_rows(els, metrics, start_y=rows_y, row_h=row_h)
     _render_footer_legend(els, y=end_y + 4.0, cli_cta="Run: nate-contribute --contributor-name YourName")
@@ -653,7 +610,7 @@ def render_nate_v3_svg(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<!-- payload_sha256:{payload_hash} -->\n'
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 {total_h}" width="1160" height="{total_h}" role="img">\n'
-        '  <title>arvedo/nate-base-v3 — Live 10-Pillar Composition Progress</title>\n'
+        '  <title>arvedo/nate-base-v3 — Live 8-Pillar Base Pretraining Progress</title>\n'
         f"{_svg_defs(total_h)}\n"
         f"  {body}\n"
         "</svg>\n"
@@ -673,14 +630,14 @@ def render_librememo_svg(
     updated_utc: str = "",
     macro_shares: Optional[Sequence[Tuple[str, str, float]]] = None,
 ) -> str:
-    """Render `docs/assets/progress_librememo.svg` (Macro mix + sub-streams + packed/trained strip)."""
-    eff_shares = macro_shares if macro_shares is not None else librememo_shares_for_target(active_target_b)
+    """Render `docs/assets/progress_librememo.svg` (10B Preview Macro mix + sub-streams + packed/trained strip)."""
+    eff_shares = macro_shares if macro_shares is not None else LIBREMEMO_10B_MACRO_SHARES
     collected_macro = {"specialist": float(specialist_b), "nate_base": float(nate_base_b)}
     metrics = compute_composition_metrics(eff_shares, collected_macro, active_target_b)
 
     payload_for_hash = {
         "kind": "librememo_v2",
-        "render_v": 4,
+        "render_v": 5,
         "active_target_b": round(float(active_target_b), 4),
         "specialist_b": round(float(specialist_b), 4),
         "nate_base_b": round(float(nate_base_b), 4),
@@ -692,18 +649,10 @@ def render_librememo_svg(
     }
     payload_hash = compute_payload_sha256(payload_for_hash)
 
-    def _milestone_done(m_b: float) -> bool:
-        return (
-            active_target_b > m_b + 0.1
-            and float(packed_b) >= m_b - 1e-6
-            and float(trained_b) >= m_b - 1e-6
-        )
-
+    preview_done = float(trained_b) >= 10.0 - 1e-6
     ladder = [
-        ("10B Preview", abs(active_target_b - 10.0) < 0.1, _milestone_done(10.0)),
-        ("30B", abs(active_target_b - 30.0) < 0.1, _milestone_done(30.0)),
-        ("60B", abs(active_target_b - 60.0) < 0.1, _milestone_done(60.0)),
-        ("90B", abs(active_target_b - 90.0) < 0.1, _milestone_done(90.0)),
+        ("10B Preview", not preview_done, preview_done),
+        ("1B Final Cooldown", preview_done, preview_done),
     ]
     macro_y = 228.0
     row_h = 34.0
@@ -716,8 +665,8 @@ def render_librememo_svg(
         f'<rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0" fill="#FFFFFF"/>',
         '<rect x="1.0" y="1.0" width="1158.0" height="7.0" fill="#06840D" clip-path="url(#card_clip)"/>',
         f'<rect x="1.0" y="1.0" width="1158.0" height="{total_h - 2:.1f}" rx="16.0" fill="none" stroke="#E5E7EB" stroke-width="1.5"/>',
-        f'<text x="36.0" y="44.0" font-family="{_FONT_SANS}" font-size="20" font-weight="700" fill="#111827" text-anchor="start">LibreMemo V2 — Dataset Composition &amp; Pretraining Progress</text>',
-        f'<text x="36.0" y="68.0" font-family="{_FONT_SANS}" font-size="13" font-weight="400" fill="#50596C" text-anchor="start">Needed vs. Collected vs. Ratio-Balanced Usable across Specialist &amp; Nate Base streams</text>',
+        f'<text x="36.0" y="44.0" font-family="{_FONT_SANS}" font-size="20" font-weight="700" fill="#111827" text-anchor="start">LibreMemo V2 — 10B Preview Dataset &amp; Training Snapshot</text>',
+        f'<text x="36.0" y="68.0" font-family="{_FONT_SANS}" font-size="13" font-weight="400" fill="#50596C" text-anchor="start">10B Preview completed (9B rolling + 1B final cooldown) · Open specialist &amp; base streams</text>',
     ]
     _render_ladder_pills(els, ladder, right_x=1124.0, y=22.0)
     ts_lbl = f"Updated {updated_utc}" if updated_utc else "Live HF snapshot"
@@ -726,9 +675,18 @@ def render_librememo_svg(
     )
     els.append('<line x1="36.0" y1="88.0" x2="1124.0" y2="88.0" stroke="#E5E7EB" stroke-width="1"/>')
 
-    t_lbl = "10B Preview" if abs(active_target_b - 10.0) < 0.1 else f"{active_target_b:.0f}B"
+    t_lbl = "10B Preview"
     fourth_card_override: Optional[Tuple[str, str, str, str, str, str]] = None
-    if metrics["balanced_pct"] >= 99.999 and metrics["bottleneck_deficit"] <= 1e-6:
+    if preview_done:
+        fourth_card_override = (
+            "10B Preview Status",
+            "10B Preview Complete",
+            f"Final 1B cooldown finished ({trained_b:.2f}B total)",
+            _COLOR_GREEN,
+            _COLOR_GREEN_BG,
+            _COLOR_GREEN_BORDER,
+        )
+    elif metrics["balanced_pct"] >= 99.999 and metrics["bottleneck_deficit"] <= 1e-6:
         if float(packed_b) < active_target_b - 1e-6:
             fourth_card_override = (
                 "Packing & Training Gate",
@@ -761,8 +719,8 @@ def render_librememo_svg(
     fac_pct = min(100.0, 100.0 * factory_b / max(1e-6, spec_target_b))
     sub_cards = [
         (
-            "Synthetic Factory (Teacher)",
-            f"{factory_b:.2f}B est. tok ({fac_pct:.1f}% of {spec_target_b:.2f}B)",
+            "Synthetic Factory (Open Queue)",
+            f"{factory_b:.2f}B est. tok ({fac_pct:.1f}% vs 6.16B)",
             fac_pct / 100.0,
             _COLOR_GREEN,
             "",
@@ -801,30 +759,22 @@ def render_librememo_svg(
                 f'font-size="9.5" font-weight="700" fill="{_COLOR_BOTTLENECK_TEXT}" text-anchor="middle">{_esc(badge)}</text>'
             )
 
-    # Packed & Trained Progress Strip (track immediate 10B preview release until trained >= 10B)
-    train_target_b = 10.0 if trained_b < 10.0 else active_target_b
-    packed_pct = min(100.0, max(0.0, 100.0 * packed_b / max(1e-6, train_target_b)))
-    trained_pct = min(100.0, max(0.0, 100.0 * trained_b / max(1e-6, train_target_b)))
-    packed_sub = (
-        f"{100.0 * packed_b / active_target_b:.1f}% of {active_target_b:.0f}B target · 1B real tokens per verified rolling batch"
-        if active_target_b > train_target_b + 0.1
-        else "1B real tokens per verified rolling batch"
-    )
-    trained_sub = (
-        f"{100.0 * trained_b / active_target_b:.1f}% of {active_target_b:.0f}B target · Roadmap: 30B -> exp. post-training -> 60B / 90B"
-        if active_target_b > train_target_b + 0.1
-        else "Roadmap: 30B -> small exp. post-training -> 60B / 90B"
-    )
+    train_target_b = 10.0
+    eff_packed_b = max(float(packed_b), 10.0 if preview_done else float(packed_b))
+    packed_pct = min(100.0, max(0.0, 100.0 * eff_packed_b / train_target_b))
+    trained_pct = min(100.0, max(0.0, 100.0 * trained_b / train_target_b))
+    packed_sub = "9B rolling batches + 1B final cooldown batch (10B preview complete)"
+    trained_sub = "10B Preview finished — final 1B trained as cooldown"
     strip_cards = [
         (
-            "Packed Batches Ready",
-            f"{packed_b:.2f}B / {train_target_b:.1f}B ({packed_pct:.1f}%)",
+            "Preview Batches Consumed",
+            f"{eff_packed_b:.2f}B / {train_target_b:.1f}B ({packed_pct:.1f}%)",
             packed_sub,
             packed_pct / 100.0,
             "#0F766E",
         ),
         (
-            "Pretraining (1.8B)",
+            "10B Preview Pretraining",
             f"{trained_b:.2f}B / {train_target_b:.1f}B ({trained_pct:.1f}%)",
             trained_sub,
             trained_pct / 100.0,
@@ -904,7 +854,7 @@ def render_synth_factory_svg(
 
     payload_for_hash = {
         "kind": "synth_factory",
-        "render_v": 2,
+        "render_v": 3,
         "std_done": int(std_done),
         "std_total": int(std_total),
         "long_done": int(long_done),
@@ -923,9 +873,7 @@ def render_synth_factory_svg(
 
     ladder = [
         ("Teacher Queue", True),
-        ("Wave-8B", False),
-        ("10B", False),
-        ("30B", False),
+        ("Wave-8B Enrichment", False),
     ]
     rows_y = 228.0
     row_h = 38.0

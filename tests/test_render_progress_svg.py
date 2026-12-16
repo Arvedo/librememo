@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -14,6 +15,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from scripts.render_progress_svg import (
     LIBREMEMO_10B_MACRO_SHARES,
+    NATE_V3_BASE_55B_SHARES,
     NATE_V3_RECOMMENDED_50B_SHARES,
     compute_composition_metrics,
     extract_payload_sha256,
@@ -24,17 +26,17 @@ from scripts.render_progress_svg import (
 
 
 def test_composition_metrics_nate_v3_phase1_bottleneck_and_invariants():
-    collected = {k: 0.0 for k, _, _ in NATE_V3_RECOMMENDED_50B_SHARES}
-    collected["en_stem_sci_edu"] = 0.125  # 125M out of 600M (20.83% of 5B target)
+    collected = {k: 0.0 for k, _, _ in NATE_V3_BASE_55B_SHARES}
+    collected["en_stem_sci_edu"] = 0.125  # 125M out of 700M (17.86% of 5B target)
 
-    m = compute_composition_metrics(NATE_V3_RECOMMENDED_50B_SHARES, collected, total_target=5.0)
+    m = compute_composition_metrics(NATE_V3_BASE_55B_SHARES, collected, total_target=5.0)
 
     assert pytest.approx(m["total_collected"], abs=1e-9) == 0.125
     assert pytest.approx(m["usable_ckpt_total"], abs=1e-9) == 0.125
     assert pytest.approx(m["ckpt_fill_pct"], abs=1e-6) == 2.5
     assert pytest.approx(m["balanced_now"], abs=1e-9) == 0.0
     assert pytest.approx(m["balanced_pct"], abs=1e-9) == 0.0
-    # Tied at 0.0% across 9 empty pillars -> tie-break by largest weight (18% en_general_web_books)
+    # Tied at 0.0% across 7 empty pillars -> tie-break by largest weight (20% en_general_web_books)
     assert m["bottleneck_key"] == "en_general_web_books"
 
     for cat in m["categories"]:
@@ -99,13 +101,13 @@ def test_render_svgs_valid_xml_styling_and_hash_gate(tmp_path: Path):
     assert "#E5E7EB" in svg1
     assert "hatch_banked" in svg1
     assert "#1 Bottleneck" in svg1
-    assert "5B [Active]" in svg1
+    assert "5B Phase 1 [Active]" in svg1
     assert "nate-contribute" in svg1
     assert 'clipPath id="card_clip"' in svg1
     assert 'clip-path="url(#card_clip)"' in svg1
     assert 'height="6.0" rx="3.0" fill="#06840D"' not in svg1
     assert "0.125B / 5B Phase 1" in svg1
-    assert "0.125B / 0.60B (20.8%)" in svg1
+    assert "0.125B / 0.70B (17.9%)" in svg1
     assert extract_payload_sha256(svg1) == extract_payload_sha256(svg2)
 
     out_svg = tmp_path / "progress_nate_v3.svg"
@@ -200,8 +202,8 @@ def test_render_distribution_and_ecosystem_pipeline_updates():
         trained_b=6.29,
     )
     assert ET.fromstring(updated_eco).tag.endswith("svg")
-    assert "Pretraining: 6.29B / 10B preview" in updated_eco
-    assert "50B target · 5 shards (0.13B)" in updated_eco
+    assert "10B Preview Done (6.29B incl. 1B cooldown)" in updated_eco
+    assert "55B Base target · 5 shards (0.13B)" in updated_eco
 
 
 def test_render_synth_factory_svg_and_hash_stability():
@@ -292,13 +294,13 @@ def _assert_no_header_title_pill_overlap(svg_text: str) -> None:
     )
 
 
-def test_header_no_overlap_and_librememo_30b_auto_advance():
+def test_header_no_overlap_and_librememo_10b_preview_completion():
     from scripts.render_progress_svg import (
         render_synth_factory_svg,
         select_librememo_target_and_shares,
     )
 
-    # 1. Must STAY on 10B Preview when est. data >= 10B but packed_b < 10B or trained_b < 10B
+    # 1. Stays on 10B Preview when trained_b < 10B
     target_pending, shares_pending = select_librememo_target_and_shares(
         specialist_b=6.343,
         nate_base_b=4.343,
@@ -321,55 +323,35 @@ def test_header_no_overlap_and_librememo_30b_auto_advance():
     assert "10B Preview [Active]" in lm_pending
     assert "9 / 10 Batches" in lm_pending
     assert "10B Preview ✓" not in lm_pending
-    assert "30B [Active]" not in lm_pending
-    assert "Target Reached" not in lm_pending
+    assert not re.search(r"(?<![.\d])(?:30|60|90)B\b", lm_pending)
     _assert_no_header_title_pill_overlap(lm_pending)
 
-    # 2. Auto-advance from 10B Preview -> 30B ONLY once collected, packed >= 10B, AND trained >= 10B
+    # 2. Once trained_b >= 10B, cleanly shows 10B Preview Complete + 1B Final Cooldown (no 30B/60B/90B!)
     target_b, shares = select_librememo_target_and_shares(
-        specialist_b=6.343,
-        nate_base_b=4.343,
+        specialist_b=7.064,
+        nate_base_b=5.02,
         packed_b=10.0,
-        trained_b=10.0,
+        trained_b=10.02,
     )
-    assert target_b == 30.0
-    lm_30b = render_librememo_svg(
-        specialist_b=6.343,
-        nate_base_b=4.343,
-        factory_b=6.58,
+    assert target_b == 10.0
+    lm_done = render_librememo_svg(
+        specialist_b=7.064,
+        nate_base_b=5.02,
+        factory_b=7.10,
         enr_units_merged=37,
         enr_total_units=120,
         packed_b=10.00,
-        trained_b=10.00,
+        trained_b=10.02,
         active_target_b=target_b,
         macro_shares=shares,
-        updated_utc="2026-12-14 13:20 UTC",
+        updated_utc="2026-12-16 15:25 UTC",
     )
-    assert "30B [Active]" in lm_30b
-    assert "10B Preview ✓" in lm_30b
-    assert "6.34B / 23.63B (26.8%)" in lm_30b
-    assert "of 23.63B)" in lm_30b
-    assert "of 6.16B)" not in lm_30b
-    assert "#1 Bottleneck — Contribute Here" in lm_30b
-    _assert_no_header_title_pill_overlap(lm_30b)
+    assert "10B Preview ✓" in lm_done
+    assert "10B Preview Complete" in lm_done
+    assert not re.search(r"(?<![.\d])(?:30|60|90)B\b", lm_done)
+    _assert_no_header_title_pill_overlap(lm_done)
 
-    # 3. Defensive guard: explicitly saturated 10B target shows Target Reached ONLY when packed & trained >= 10B
-    lm_10b_sat = render_librememo_svg(
-        specialist_b=6.343,
-        nate_base_b=4.20,
-        factory_b=6.58,
-        enr_units_merged=9,
-        enr_total_units=120,
-        packed_b=10.00,
-        trained_b=10.00,
-        active_target_b=10.0,
-        updated_utc="2026-12-14 01:45 UTC",
-    )
-    assert "Target Reached" in lm_10b_sat
-    assert "#1 Bottleneck — Contribute Here" not in lm_10b_sat
-    _assert_no_header_title_pill_overlap(lm_10b_sat)
-
-    # 3. Synth factory header must have generous clearance from right-aligned pills
+    # 3. Synth factory header must have generous clearance and zero fixed token targets
     sf_svg = render_synth_factory_svg(
         std_done=6886,
         std_total=7045,
@@ -386,14 +368,16 @@ def test_header_no_overlap_and_librememo_30b_auto_advance():
         enr_unit_rows=30000,
         updated_utc="2026-12-14 01:45 UTC",
     )
+    assert not re.search(r"(?<![.\d])(?:10|30|60|90)B\b", sf_svg)
     _assert_no_header_title_pill_overlap(sf_svg)
 
     # 4. Nate-v3 header must also have generous clearance
     nv3_svg = render_nate_v3_svg(
-        collected_by_pillar={k: 0.0 for k, _, _ in NATE_V3_RECOMMENDED_50B_SHARES},
-        active_target_b=5.0,
-        updated_utc="2026-12-14 01:45 UTC",
+        collected_by_pillar={k: 0.0 for k, _, _ in NATE_V3_BASE_55B_SHARES},
+        active_target_b=55.0,
+        updated_utc="2026-12-16 15:25 UTC",
     )
+    assert "55B Base Target [Active]" in nv3_svg
     _assert_no_header_title_pill_overlap(nv3_svg)
 
 

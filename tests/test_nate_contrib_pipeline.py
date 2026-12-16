@@ -465,9 +465,10 @@ def test_minter_prioritizes_bottleneck_and_excludes_banned():
         shard_lookup_fn=lambda src: ("rev123", [(src["subpaths"][0], f"{src['subpaths'][0]}/000.parquet", 40_000_000)]),
         units_per_pillar=1,
     )
-    assert mf["summary"]["total_units"] == 10
+    assert mf["summary"]["total_units"] == 8
     assert mf["units"][0]["pillar"] == "en_general_web_books"  # #1 Bottleneck comes first
     assert all(u["pool_id"] != "ultrafineweb_l3_en" for u in mf["units"])
+    assert all(u["format"] not in ("chat", "tool") for u in mf["units"])
 
 
 def test_zero_internal_brands_or_secrets_in_new_files():

@@ -15,7 +15,7 @@ We want to be clear about what this is: it is our **first attempt** at training 
 
 ![LibreMemo V2 — Needed vs. Collected vs. Usable Progress](docs/assets/progress_librememo.svg)
 
-To teach that small student model, we fine-tuned an open 30B teacher (`Hy-Memory-30B-A3B-LibreChat` `v2-clean-b4` / `b4-dpo`) and set up a distributed Hugging Face data factory so anyone who wants to help can pitch in—either by running the teacher on a 16 GB+ GPU, Apple Silicon Mac, Jetson, or Google Colab, or by enriching blind no-op chats with Apache-2.0 `Qwen4-35B-A3B` or MIT `DeepSeek-V4.1-Flash` (even with no GPU via OpenRouter). Accepted contributions flow directly into our rolling pretraining batches toward a public 10B-token preview and a planned 30B-token run. Live numbers are always updated in [PROGRESS.md](PROGRESS.md).
+To teach that small student model, we fine-tuned an open 30B teacher (`Hy-Memory-30B-A3B-LibreChat` `v2-clean-b4` / `b4-dpo`) and set up a distributed Hugging Face data factory so anyone who wants to help can pitch in—either by running the teacher on a 16 GB+ GPU, Apple Silicon Mac, Jetson, or Google Colab, or by enriching blind no-op chats with Apache-2.0 `Qwen4-35B-A3B` or MIT `DeepSeek-V4.1-Flash` (even with no GPU via OpenRouter). Accepted contributions flow into our clean public memory training dataset (`arvedo/librememo-v2-training-data`), where we completed our 10B-token preview pretraining run (final 1B trained as cooldown). Live counters are tracked in [PROGRESS.md](PROGRESS.md).
 
 ---
 
@@ -33,14 +33,14 @@ Keeping a multi-billion-parameter dense model resident in VRAM solely for backgr
 
 ## Where we are right now
 
-1. **Phase 1 — Teacher `v2-clean-b4` & quality judge `arvedo/nate-judge` live *(current)*:**
-   The `Hy-Memory-30B-A3B-LibreChat` (`v2-clean-b4` / `b4-dpo`) teacher is available in NVFP4, GGUF, and MLX-4bit formats, alongside our Apache-2.0 quality judge [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) (`perplexity-ai/pplx-decider-flash-v1.3` 4.21B SM_120 NVFP4, Round 2 `rho=0.8224`, `11,273.4 tok/s`), which is now curating [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3).
-2. **Phase 2 — Community trace generation & `nate-base-v3` curation:**
-   Scaling synthetic trace collection on [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `librememo-contribute` and Wave-8B blind-chat enrichment (`librememo-enrich`), while [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) builds out [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) (`50B` target across its 10-pillar commercial open-license mixture) and prepares `nate-base-v2` consolidation.
-3. **Phase 3 — 10B-token public architecture preview:**
-   Pretraining runs in rolling 1B-token batches (`batch_01`–`batch_08` packed = 8.00B real tokens; see [PROGRESS.md](PROGRESS.md) for current trained token counters). Once training passes 10B tokens, we plan to publish a first public preview checkpoint of LibreMemo 1.8B.
-4. **Phase 4 — 30B milestone, experimental post-training & 60B / 90B scaling:**
-   Reach 30B pretraining tokens, run a small experimental post-training pass with honest evaluations, and then continue scaling pretraining on to 60B and 90B tokens.
+1. **Teacher `v2-clean-b4` & quality judge `arvedo/nate-judge` live:**
+   The `Hy-Memory-30B-A3B-LibreChat` (`v2-clean-b4` / `b4-dpo`) teacher is available in NVFP4, GGUF, and MLX-4bit formats, alongside our Apache-2.0 quality judge [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) (`perplexity-ai/pplx-decider-flash-v1.3` 4.21B SM_120 NVFP4, Round 2 `rho=0.8224`, `11,273.4 tok/s`), which is actively curating [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3).
+2. **10B-token architecture preview training complete (`arvedo/librememo-v2-training-data`):**
+   We completed the 10B-token `LibreMemo_1.8B_E312.7M-642.0M` preview pretraining run (`10.02B` total tokens), with the final `1B` tokens trained as a learning-rate cooldown concluding the public `10B` preview dataset.
+3. **Ongoing synthetic memory queue (`arvedo/librememo-v2-synth-factory`):**
+   Community contributors can continue generating verified memory/title traces (`librememo-contribute`) and Wave-8B blind-chat enrichments (`librememo-enrich`) in [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) (open queue with no fixed token target).
+4. **`55B` Base Pretraining corpus curation (`arvedo/nate-base-v3`):**
+   [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) is curating [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) toward a **`55B` Base Pretraining target** across an 8-pillar commercial open-license document/parallel mixture (earlier SFT shards separated into `supervised_finetuning/`), including planned re-judgment and consolidation of `arvedo/nate-base-v2`.
 
 Check [PROGRESS.md](PROGRESS.md) for live counters refreshed from Hugging Face, or browse [`docs/README.md`](docs/README.md) for architecture notes, Stage 1/2 reports, LibreChat wire formats, and hardware benchmarks.
 
@@ -89,7 +89,7 @@ Real-world chats rarely ask to delete or overwrite older memories on their own. 
 
 ### Way 3 — Curate `arvedo/nate-base-v3` with `arvedo/nate-judge` (`nate-contribute`)
 
-Help curate our 10-pillar, strictly unrestricted commercial open-license base corpus ([`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3)) using the `4.21B` [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) (`3.29 GB` download). `nate-contribute` automatically detects your hardware backend (`nvfp4_sm120`, `fp8_w8a8`, `bf16_dequant`, `w4a16_streaming`, or `mps_fp16`), picks the `#1 Bottleneck` pillar, streams allowlisted shards, and opens a verified PR:
+Help curate our 8-pillar, strictly unrestricted commercial open-license Base Pretraining corpus ([`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3), `55B` target) using the `4.21B` [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) (`3.29 GB` download). `nate-contribute` automatically detects your hardware backend (`nvfp4_sm120`, `fp8_w8a8`, `bf16_dequant`, `w4a16_streaming`, or `mps_fp16`), picks the `#1 Bottleneck` Base pillar, streams allowlisted shards, and opens a verified PR:
 
 ```bash
 HF_TOKEN=hf_... nate-contribute --contributor-name "Your Name"
@@ -97,7 +97,7 @@ HF_TOKEN=hf_... nate-contribute --contributor-name "Your Name"
 
 Run in a browser via [`Nate_V3_Colab_Contributor.ipynb`](https://colab.research.google.com/github/Arvedo/librememo/blob/main/notebooks/Nate_V3_Colab_Contributor.ipynb) or from a terminal via [`google-colab-cli`](skills/librememo-contributor/SKILL.md) (for example `colab new -s nate --gpu G4` running native Blackwell `nvfp4_sm120` at up to `65.0k tok/s` single-worker / `~82.5k` 2-worker raw) — see Part 3 of [`docs/CONTRIBUTOR_GUIDES.md`](docs/CONTRIBUTOR_GUIDES.md).
 
-![arvedo/nate-base-v3 — 10-Pillar Composition Progress](docs/assets/progress_nate_v3.svg)
+![arvedo/nate-base-v3 — 8-Pillar Base Pretraining Progress](docs/assets/progress_nate_v3.svg)
 
 Detailed instructions for every platform are in [`docs/CONTRIBUTOR_GUIDES.md`](docs/CONTRIBUTOR_GUIDES.md) (see also [`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
@@ -105,10 +105,10 @@ Detailed instructions for every platform are in [`docs/CONTRIBUTOR_GUIDES.md`](d
 
 ## Honest limitations & things we're still learning
 
-- **First from-scratch student prototype:** Because `LibreMemo_1.8B_E312.7M-642.0M` is our first attempt at training a compact Looped-PLE specialist from scratch, pretraining is still ongoing and public model quality will need thorough real-world evaluation once the 10B preview and 30B runs finish.
+- **First from-scratch student prototype:** Because `LibreMemo_1.8B_E312.7M-642.0M` is our first attempt at training a compact Looped-PLE specialist from scratch, the initial 10B architecture preview (including a 1B final cooldown) provides a baseline checkpoint for open evaluation.
 - **Synthetic training data has evolved across checkpoints:** Early batches (`B01`–`B04`) include earlier `v2-clean-b2` and `b3` teacher traces, while newer work uses `v2-clean-b4` (`b4-dpo`, about 93.9% live `standard` factory acceptance) and Wave-8B enrichment (`librememo-enrich`). Because our internal evaluation splits evolved alongside the teacher checkpoints, raw numbers across versions are not directly comparable—cleaning edge cases like compound deletes (`DEL_PLUS_SET`) and long-context turns remains active work.
 - **Blind-chat `ZERO_OP` skew:** Unmodified real chats rarely trigger memory deletes on their own, so we route half of newly merged blind `ZERO_OP` traces into `enrichment_needed/units/` where community contributors can expand them with `librememo-enrich` without changing the original teacher submissions.
-- **Base corpus transition:** `arvedo/nate-base-v2` continues supplying active training batches while [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) (`50B` target) is curated cleanly with [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) before eventual V2 → V3 consolidation.
+- **Base corpus consolidation:** [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) (`55B` Base target) is curated with [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge), including planned re-judgment and consolidation of `arvedo/nate-base-v2`.
 - **Modest compute budget:** We build this project with limited GPU resources, so community GPU and enrichment contributions genuinely help move the experiment forward.
 
 ## Rules for contributors
@@ -128,7 +128,7 @@ Detailed instructions for every platform are in [`docs/CONTRIBUTOR_GUIDES.md`](d
 | Distributed work queue | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) | Open teacher request packages (`requests/standard/`, `requests/longctx/`), merged traces (`submissions/`), and Wave-8B blind-chat enrichment work (`enrichment_needed/units/`, `enrichment_submissions/`). |
 | Quality judge (Apache-2.0) | [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) | Single-forward-pass `4.21B` SM_120 NVFP4 quality judge (`perplexity-ai/pplx-decider-flash-v1.3` derivative, Round 2 `rho=0.8224`, `0` contradictions). |
 | Multilingual / STEM base corpus | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) | Dynamic general pretraining corpus across 7 groups (`4.20B` est. tokens / `188` shards), mixed into `B01`–`B08` before V3 consolidation. |
-| Next-generation base corpus | [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) | `50B`-target successor corpus across a 10-pillar permissive commercial mixture, curating live in Phase 1 under `arvedo/nate-judge`. |
+| Next-generation Base corpus | [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) | `55B`-target Base Pretraining corpus across an 8-pillar commercial open-license mixture (`supervised_finetuning/` separated), curated with `arvedo/nate-judge`. |
 | V2 tokenizer (Apache-2.0) | [`arvedo/librememo-v2-tokenizer`](https://huggingface.co/arvedo/librememo-v2-tokenizer) | Custom 65,536-slot tokenizer (BPE, Apache-2.0 donor tokens, and JSON/tool super-tokens). |
 | Teacher models (Apache-2.0) | [`NVFP4`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) · [`GGUF`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-GGUF) · [`MLX-4bit`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-MLX-4bit) | Fine-tuned `Hy-Memory-30B-A3B-LibreChat` (`v2-clean-b4` / `b4-dpo`) for memory and title trace generation. |
 | Teacher training dataset | [`arvedo/librememo-v2-teacher-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-teacher-training-data) | Audited 63,278 SFT items, 14,807 DPO pairs, supporting sources/repairs, eval holdouts, and calibration data (Apache-2.0 / MIT). |

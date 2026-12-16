@@ -56,18 +56,16 @@ _LONG_PUNCT_RE = re.compile(r"[^\w\s]{128,}")
 _ASCII_SUPER_RE = re.compile(r"[!-~]{512,}")
 _WORD_SUPER_RE = re.compile(r"\w{512,}")
 
-# Canonical 10-pillar recommended 50B shares (sum == 1.00)
+# Canonical 8-pillar Base Pretraining shares (55B target; sum == 1.00; SFT separated into supervised_finetuning/)
 NATE_PILLAR_SHARES: Dict[str, float] = {
-    "en_general_web_books": 0.18,
-    "en_stem_sci_edu": 0.12,
-    "eu_major_prose": 0.13,
-    "global_multi_prose": 0.13,
-    "finance_legal_business": 0.04,
-    "code_polyglot": 0.14,
-    "math_pretrain": 0.09,
-    "chat_instruct_multi": 0.06,
-    "reasoning_cot_tools": 0.06,
+    "en_general_web_books": 0.20,
+    "code_polyglot": 0.16,
+    "eu_major_prose": 0.15,
+    "global_multi_prose": 0.15,
+    "en_stem_sci_edu": 0.14,
+    "math_pretrain": 0.10,
     "longctx_and_parallel": 0.05,
+    "finance_legal_business": 0.05,
 }
 
 LEGACY_GROUP_TO_PILLAR: Dict[str, str] = {

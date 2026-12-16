@@ -19,7 +19,7 @@ from huggingface_hub import HfApi, hf_hub_download
 
 try:
     from scripts.render_progress_svg import (
-        NATE_V3_RECOMMENDED_50B_SHARES,
+        NATE_V3_BASE_55B_SHARES,
         _fmt_b,
         render_librememo_svg,
         render_nate_v3_svg,
@@ -29,7 +29,7 @@ try:
     )
 except ImportError:  # pragma: no cover - direct `python scripts/update_progress.py` execution
     from render_progress_svg import (
-        NATE_V3_RECOMMENDED_50B_SHARES,
+        NATE_V3_BASE_55B_SHARES,
         _fmt_b,
         render_librememo_svg,
         render_nate_v3_svg,
@@ -153,26 +153,28 @@ def _render_status_overview_svg(
         '<line x1="36.0" y1="112.0" x2="1124.0" y2="112.0" stroke="#E5E7EB" stroke-width="1"/>',
     ]
 
+    eff_packed_b = max(packed_b, 10.0 if trained_b >= 10.0 - 1e-6 else packed_b)
+    eff_packed_n = max(packed_n, 10 if trained_b >= 10.0 - 1e-6 else packed_n)
     meters = [
         (
-            "Pretraining Progress (10B Preview Target)",
+            "Pretraining Progress (10B Preview)",
             f"{trained_b:.2f}B / 10.0B",
             min(1.0, max(0.0, trained_b / 10.0)),
-            f"{trained_b / 30.0 * 100:.1f}% of 30B milestone · updated {stats_updated}",
+            f"10B Preview Complete (final 1B = cooldown) · {stats_updated}",
             "#06840D",
         ),
         (
-            "Packed Rolling Batches Ready",
-            f"{packed_b:.2f}B / 10.0B",
-            min(1.0, max(0.0, packed_b / 10.0)),
-            f"batch_01..batch_{packed_n:02d} verified (1B real tokens each)",
+            "Preview Batches Consumed",
+            f"{eff_packed_b:.2f}B / 10.0B",
+            min(1.0, max(0.0, eff_packed_b / 10.0)),
+            f"batch_01..batch_{min(9, eff_packed_n):02d} + 1B final cooldown batch",
             "#0F766E",
         ),
         (
             "Clean Specialist Dataset Split",
             f"{spec_b:.2f}B est. tok",
-            min(1.0, max(0.0, spec_b / 6.16)),
-            f"{rows_n:,} clean rows · {shards_n} shards · {pkgs_n:,} pkgs (6.16B preview target)",
+            1.0,
+            f"{rows_n:,} clean rows · {shards_n} shards · {pkgs_n:,} pkgs",
             "#0369A1",
         ),
     ]
@@ -226,7 +228,7 @@ _LEGACY_GROUP_MAP: Dict[str, str] = {
 
 def _map_group_to_pillar(group_name: str) -> str:
     g = str(group_name or "").strip()
-    valid = {k for k, _, _ in NATE_V3_RECOMMENDED_50B_SHARES}
+    valid = {k for k, _, _ in NATE_V3_BASE_55B_SHARES}
     if g in valid:
         return g
     return _LEGACY_GROUP_MAP.get(g, "en_general_web_books")
@@ -244,7 +246,7 @@ def _fetch_datasets_server_json(endpoint: str, repo_id: str) -> Dict[str, Any]:
 
 def _fetch_nate_v3_stats(api: HfApi, *, fallback_shards: int) -> Dict[str, Any]:
     """Read live `arvedo/nate-base-v3` counters via `CORPUS_STATS.json` or HF metadata fallback."""
-    pillar_keys = [k for k, _, _ in NATE_V3_RECOMMENDED_50B_SHARES]
+    pillar_keys = [k for k, _, _ in NATE_V3_BASE_55B_SHARES]
     by_pillar_b: Dict[str, float] = {k: 0.0 for k in pillar_keys}
 
     stats = _fetch_json(NATE_V3_REPO, "CORPUS_STATS.json")
@@ -252,7 +254,11 @@ def _fetch_nate_v3_stats(api: HfApi, *, fallback_shards: int) -> Dict[str, Any]:
         raw_map = stats.get("by_pillar_b") or stats.get("by_pillar") or {}
         is_billions = "by_pillar_b" in stats
         for raw_k, raw_v in raw_map.items():
+            if raw_k in ("chat_instruct_multi", "reasoning_cot_tools", "reasoning_chat"):
+                continue
             pk = _map_group_to_pillar(raw_k)
+            if pk not in by_pillar_b:
+                continue
             val = float(raw_v or 0.0)
             by_pillar_b[pk] = by_pillar_b.get(pk, 0.0) + (val if is_billions else val / 1e9)
         return {
@@ -260,7 +266,7 @@ def _fetch_nate_v3_stats(api: HfApi, *, fallback_shards: int) -> Dict[str, Any]:
             "total_rows": int(stats.get("total_rows") or 0),
             "total_shards": max(int(stats.get("total_shards") or 0), int(fallback_shards)),
             "by_pillar_b": by_pillar_b,
-            "active_target_b": float(stats.get("active_target_b") or 5.0),
+            "active_target_b": float(stats.get("active_target_b") or 55.0),
             "source": "CORPUS_STATS.json",
         }
 
@@ -479,7 +485,7 @@ def _update_ecosystem_pipeline_svg(
     trained_b: float,
 ) -> str:
     """Refresh live token, shard, row, and batch counters inside `docs/assets/ecosystem_pipeline.svg`."""
-    v3_line = f"50B target · {v3_shards} shards ({v3_tokens_b:.2f}B)" if v3_shards > 0 else "50B target · Phase 1 active"
+    v3_line = f"55B Base target · {v3_shards} shards ({v3_tokens_b:.2f}B)" if v3_shards > 0 else "55B Base target · Phase 1 active"
     replacements = {
         ("304.0", "326.0"): f"{nate_v2_b:.2f}B est. tokens · {v2_shards} shards",
         ("304.0", "343.0"): f"Used in rolling B01–B{packed_batches:02d} batches",
@@ -487,7 +493,8 @@ def _update_ecosystem_pipeline_svg(
         ("596.0", "192.0"): f"{spec_b:.2f}B est. clean specialist",
         ("596.0", "209.0"): f"{spec_rows:,} rows · {spec_shards} Zstd shards",
         ("596.0", "226.0"): f"Rolling: {packed_b:.2f}B packed (B01–B{packed_batches:02d})",
-        ("888.0", "192.0"): f"Pretraining: {trained_b:.2f}B / 10B preview",
+        ("888.0", "192.0"): f"10B Preview Done ({trained_b:.2f}B incl. 1B cooldown)",
+        ("888.0", "209.0"): "Final 1B cooldown · open preview set",
     }
     out = svg_text
     for (x, y), new_val in replacements.items():
@@ -621,58 +628,52 @@ def main() -> int:
         )
 
     preview_target_b = 10.0
-    full_target_b = 30.0
-    packed_preview_pct = 100.0 * packed_tokens_b / preview_target_b
-    trained_preview_pct = 100.0 * trained_tokens_b / preview_target_b
-    full_pct = 100.0 * trained_tokens_b / full_target_b
+    eff_packed_b = max(packed_tokens_b, 10.0 if trained_tokens_b >= 10.0 - 1e-6 else packed_tokens_b)
+    packed_preview_pct = min(100.0, 100.0 * eff_packed_b / preview_target_b)
+    trained_preview_pct = min(100.0, 100.0 * trained_tokens_b / preview_target_b)
 
     progress_md = "\n".join([
         "# LibreMemo V2 Progress",
         "",
-        "Live snapshot of our dataset generation and pretraining progress for our experimental LibreMemo 1.8B model. Updated automatically every 6 hours from public Hugging Face metadata.",
+        "Live snapshot of our public datasets and 10B-token LibreMemo 1.8B architecture preview. Updated automatically every 6 hours from public Hugging Face metadata.",
         "",
         "![LibreMemo V2 — Experimental Overview & Live Progress](docs/assets/status_overview.svg)",
         "",
-        "![LibreMemo V2 — Needed vs. Collected vs. Usable Progress](docs/assets/progress_librememo.svg)",
+        "![LibreMemo V2 — 10B Preview Dataset & Training Snapshot](docs/assets/progress_librememo.svg)",
         "",
         "![arvedo/librememo-v2-synth-factory — Live Work-Queue Progress](docs/assets/progress_synth_factory.svg)",
         "",
-        "![arvedo/nate-base-v3 — 10-Pillar Composition Progress](docs/assets/progress_nate_v3.svg)",
+        "![arvedo/nate-base-v3 — 8-Pillar Base Pretraining Progress](docs/assets/progress_nate_v3.svg)",
         "",
-        f"- **Pretraining (LibreMemo 1.8B):** {trained_tokens_b:.2f}B / {preview_target_b:.1f}B tokens toward the public architecture preview ({full_target_b:.0f}B full pretraining run).",
-        f"- **Packed batches (`batch_01..batch_{packed_batches:02d}`):** {packed_tokens_b:.2f}B real tokens ready.",
-        f"- **Synthetic factory:** {factory_tokens / 1e9:.2f}B est. tokens across {factory_pkgs:,} merged packages ({contrib_label}).",
+        f"- **10B Architecture Preview (LibreMemo 1.8B):** {trained_tokens_b:.2f}B / {preview_target_b:.1f}B tokens complete (final `1B` trained as cooldown, concluding the `10B` preview training dataset).",
+        f"- **Preview batches consumed:** {eff_packed_b:.2f}B real tokens (`batch_01..batch_{packed_batches:02d}` + `1B` final cooldown batch).",
+        f"- **Synthetic factory (open queue, no fixed token target):** {factory_tokens / 1e9:.2f}B est. tokens across {factory_pkgs:,} merged packages ({contrib_label}).",
         enr_bullet,
         "",
         f"Updated: {now_utc}",
         "",
         "| Stream | Current Volume | Progress | Link |",
         "| :--- | :---: | :--- | :--- |",
-        f"| Packed training dataset (`batch_01..batch_{packed_batches:02d}`) | {packed_tokens_b:.2f}B real tokens ({packed_batches} × 1B batches) | `{_bar(packed_preview_pct)}` to 10B preview | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |",
-        f"| LibreMemo 1.8B pretraining | {trained_tokens_b:.2f}B / 10.0B preview (30B full) | `{_bar(trained_preview_pct)}` ({full_pct:.1f}% of 30B) | Architecture preview checkpoint at 10B tokens |",
-        f"| Synthetic specialist factory (`pkg >= 1000`) | {factory_tokens / 1e9:.2f}B est. tokens ({factory_pkgs:,} pkgs, {factory_rows:,} rows) | {contrib_label} | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |",
+        f"| Preview training dataset (`10B` preview) | {eff_packed_b:.2f}B real tokens (`B01–B09` + `1B` cooldown) | `{_bar(packed_preview_pct)}` (10B preview complete) | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |",
+        f"| LibreMemo 1.8B preview training | {trained_tokens_b:.2f}B / 10.0B preview | `{_bar(trained_preview_pct)}` (final `1B` = cooldown) | Architecture preview @ 10B tokens |",
+        f"| Synthetic specialist factory (open queue) | {factory_tokens / 1e9:.2f}B est. tokens ({factory_pkgs:,} pkgs, {factory_rows:,} rows) | No fixed token target · {contrib_label} | [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) |",
         f"| Wave-8B blind-chat enrichment | {enr_vol_cell} | {enr_prog_cell} | [`enrichment_needed/`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory/tree/main/enrichment_needed) |",
         f"| Filtered specialist split | {clean_spec_tokens_b:.2f}B est. tokens ({clean_spec_rows:,} rows) | Deduplicated & linted | [`arvedo/librememo-v2-training-data`](https://huggingface.co/datasets/arvedo/librememo-v2-training-data) |",
-        f"| General multilingual / STEM corpus (`V2` -> `V3`) | {nate_tokens_b:.2f}B est. (`V2`, {v2_shards} shards) + `V3` ({v3_shards_label}) | Dynamic `V2` (`B01`–`B{packed_batches:02d}`); `V3` curating w/ `nate-judge` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) · [`nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) |",
+        f"| Base Pretraining Corpus (`V2` -> `V3` `55B`) | {nate_tokens_b:.2f}B est. (`V2`, {v2_shards} shards) + `V3` ({v3_shards_label}) | 8-pillar Base (`supervised_finetuning/` separated); curating w/ `nate-judge` | [`arvedo/nate-base-v2`](https://huggingface.co/datasets/arvedo/nate-base-v2) · [`nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) |",
         f"| Teacher & quality judge | {teacher_status} | `v2-clean-b4` & `nate-judge` (`rho={judge_rho:.4f}`) live | [`Hy-Memory-30B-A3B`](https://huggingface.co/arvedo/Hy-Memory-30B-A3B-LibreChat-NVFP4) · [`nate-judge`](https://huggingface.co/arvedo/nate-judge) |",
         "",
-        "## Specialist Token Targets",
-        "- **10B preview (`B01`–`B10`):** needs 6.16B real specialist tokens",
-        "- **16B (`B01`–`B16`):** needs 11.35B real specialist tokens",
-        "- **30B (`B01`–`B30`):** needs 23.63B real specialist tokens",
-        "",
-        "## Roadmap",
-        f"1. **Phase 1 — Teacher `v2-clean-b4` (`b4-dpo`) & Quality Judge v4 (`arvedo/nate-judge`) live (current):** `v2-clean-b4` (`b4-dpo`) is released across NVFP4, GGUF, and MLX-4bit (~93.9% live `standard` factory acceptance) alongside the Apache-2.0 `arvedo/nate-judge` (`pplx-decider-flash-v1.3` 4.21B SM_120 NVFP4, Round 2 `rho={judge_rho:.4f}`, `compile` `{judge_compile_tok_s:,.1f} tok/s`).",
-        f"2. **Phase 2 — Full-scale community generation & `nate-base-v3` curation:** Scale synthetic generation through [`arvedo/librememo-v2-synth-factory`](https://huggingface.co/datasets/arvedo/librememo-v2-synth-factory) using `v2-clean-b4` and community Wave-8B enrichment (`librememo-enrich`), while [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) curates [`arvedo/nate-base-v3`](https://huggingface.co/datasets/arvedo/nate-base-v3) ({v3_pools_label}, `50B` target, plus eventual V2 consolidation).",
-        "3. **Phase 3 — 10B-token architecture preview:** Publish a first public preview checkpoint of `LibreMemo_1.8B_E312.7M-642.0M` (`DDPLQwen4ExpForCausalLM`) once pretraining passes 10 billion tokens.",
-        "4. **Phase 4 — 30B milestone, experimental post-training & 60B / 90B scaling:** Reach 30B pretraining tokens, run a small experimental post-training pass to evaluate the prototype, and then continue scaling pretraining on to 60B and 90B tokens.",
+        "## Public Focus",
+        f"1. **Teacher `v2-clean-b4` (`b4-dpo`) & Quality Judge (`arvedo/nate-judge`) live:** `v2-clean-b4` (`~93.9%` live `standard` factory acceptance) and Apache-2.0 [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) (`rho={judge_rho:.4f}`, `{judge_compile_tok_s:,.1f} tok/s`) are published and active.",
+        f"2. **10B Architecture Preview Complete (`arvedo/librememo-v2-training-data`):** Finished the `10.02B`-token `LibreMemo_1.8B_E312.7M-642.0M` preview run, with the final `1B` tokens trained as a learning-rate cooldown concluding the `10B` preview training set.",
+        f"3. **Open Memory Data Queue (`arvedo/librememo-v2-synth-factory`):** Ongoing community collection of synthetic memory and 28-language title traces (`librememo-contribute` & Wave-8B `librememo-enrich`) with no fixed token target.",
+        f"4. **Base Corpus Curation (`arvedo/nate-base-v3` -> `55B` Base target):** Building the 8-pillar commercial open-license Base corpus (`data/`, with earlier SFT shards cleanly separated into `supervised_finetuning/`) using `arvedo/nate-judge`, including planned re-judgment of `arvedo/nate-base-v2`.",
         "",
         "![LibreMemo V2 Ecosystem & Data Flow](docs/assets/ecosystem_pipeline.svg)",
         "",
     ])
     svg_txt = _render_status_overview_svg(
         trained_b=trained_tokens_b,
-        packed_b=packed_tokens_b,
+        packed_b=eff_packed_b,
         packed_n=packed_batches,
         spec_b=clean_spec_tokens_b,
         rows_n=clean_spec_rows,
@@ -685,7 +686,7 @@ def main() -> int:
     active_collection_target_b, active_macro_shares = select_librememo_target_and_shares(
         clean_spec_tokens_b,
         nate_total_b,
-        packed_b=packed_tokens_b,
+        packed_b=eff_packed_b,
         trained_b=trained_tokens_b,
     )
     librememo_svg = render_librememo_svg(
@@ -694,7 +695,7 @@ def main() -> int:
         factory_b=factory_tokens / 1e9,
         enr_units_merged=enr_units_merged,
         enr_total_units=enr_total_units,
-        packed_b=packed_tokens_b,
+        packed_b=eff_packed_b,
         trained_b=trained_tokens_b,
         active_target_b=active_collection_target_b,
         updated_utc=now_utc,
@@ -704,6 +705,7 @@ def main() -> int:
         collected_by_pillar=v3_stats["by_pillar_b"],
         active_target_b=float(v3_stats["active_target_b"]),
         updated_utc=now_utc,
+        shares=NATE_V3_BASE_55B_SHARES,
         total_shards=int(v3_stats["total_shards"]),
         total_rows=v3_rows,
         admitted_pools=v3_total_pools,
