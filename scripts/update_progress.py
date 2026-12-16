@@ -564,16 +564,10 @@ def main() -> int:
     v3_shards = _count_parquet_shards(api, NATE_V3_REPO)
     v3_pool_meta = _fetch_json(NATE_V3_REPO, "POOL_METADATA.json")
     v3_pools_dict = v3_pool_meta.get("pools") if isinstance(v3_pool_meta, dict) else None
-    v3_admitted_pools = (
-        sum(1 for v in v3_pools_dict.values() if isinstance(v, dict) and v.get("admission_status") == "admitted")
-        if isinstance(v3_pools_dict, dict)
-        else 0
-    )
     v3_total_pools = len(v3_pools_dict) if isinstance(v3_pools_dict, dict) else 83
     v3_stats = _fetch_nate_v3_stats(api, fallback_shards=v3_shards)
     v3_tokens_b = float(v3_stats["total_tokens_b"])
     v3_rows = int(v3_stats["total_rows"])
-    v3_pools_label = f"{v3_admitted_pools} admitted pools" if v3_admitted_pools > 0 else "10-pillar mixture"
     v3_shards_label = f"{v3_shards} shards · {_fmt_b(v3_tokens_b)}" if v3_shards > 0 else "Phase 1"
 
     judge_eval = (
@@ -664,9 +658,9 @@ def main() -> int:
         "",
         "## Public Focus",
         f"1. **Teacher `v2-clean-b4` (`b4-dpo`) & Quality Judge (`arvedo/nate-judge`) live:** `v2-clean-b4` (`~93.9%` live `standard` factory acceptance) and Apache-2.0 [`arvedo/nate-judge`](https://huggingface.co/arvedo/nate-judge) (`rho={judge_rho:.4f}`, `{judge_compile_tok_s:,.1f} tok/s`) are published and active.",
-        f"2. **10B Architecture Preview Complete (`arvedo/librememo-v2-training-data`):** Finished the `10.02B`-token `LibreMemo_1.8B_E312.7M-642.0M` preview run, with the final `1B` tokens trained as a learning-rate cooldown concluding the `10B` preview training set.",
-        f"3. **Open Memory Data Queue (`arvedo/librememo-v2-synth-factory`):** Ongoing community collection of synthetic memory and 28-language title traces (`librememo-contribute` & Wave-8B `librememo-enrich`) with no fixed token target.",
-        f"4. **Base Corpus Curation (`arvedo/nate-base-v3` -> `55B` Base target):** Building the 8-pillar commercial open-license Base corpus (`data/`, with earlier SFT shards cleanly separated into `supervised_finetuning/`) using `arvedo/nate-judge`, including planned re-judgment of `arvedo/nate-base-v2`.",
+        "2. **10B Architecture Preview Complete (`arvedo/librememo-v2-training-data`):** Finished the `10.02B`-token `LibreMemo_1.8B_E312.7M-642.0M` preview run, with the final `1B` tokens trained as a learning-rate cooldown concluding the `10B` preview training set.",
+        "3. **Open Memory Data Queue (`arvedo/librememo-v2-synth-factory`):** Ongoing community collection of synthetic memory and 28-language title traces (`librememo-contribute` & Wave-8B `librememo-enrich`) with no fixed token target.",
+        "4. **Base Corpus Curation (`arvedo/nate-base-v3` -> `55B` Base target):** Building the 8-pillar commercial open-license Base corpus (`data/`, with earlier SFT shards cleanly separated into `supervised_finetuning/`) using `arvedo/nate-judge`, including planned re-judgment of `arvedo/nate-base-v2`.",
         "",
         "![LibreMemo V2 Ecosystem & Data Flow](docs/assets/ecosystem_pipeline.svg)",
         "",
