@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- payload_sha256:eb8a6bc0dae245b580be0b07f855a2a06fe60ade2230f95dabe16fb568c15aa1 -->
+<!-- payload_sha256:4abde4d75bed92f7fc45aa88ddd1d4b02dea01b792f65782775fdb941c669d70 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 544" width="1160" height="544" role="img">
   <title>LibreMemo V2 — Composition &amp; Pretraining Progress</title>
   <defs>
@@ -18,12 +18,12 @@
   <text x="852.0" y="38.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#06840D" text-anchor="middle">10B Preview ✓</text>
   <rect x="916.8" y="22.0" width="207.2" height="24.0" rx="12.0" fill="#06840D" stroke="#06840D" stroke-width="1"/>
   <text x="1020.4" y="38.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#FFFFFF" text-anchor="middle">1B Final Cooldown [Active]</text>
-  <text x="1124.0" y="68.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="500" fill="#6B7280" text-anchor="end">Updated 2026-12-17 15:23 UTC</text>
+  <text x="1124.0" y="68.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="500" fill="#6B7280" text-anchor="end">Updated 2026-12-18 04:33 UTC</text>
   <line x1="36.0" y1="88.0" x2="1124.0" y2="88.0" stroke="#E5E7EB" stroke-width="1"/>
   <rect x="36.0" y="104.0" width="257.0" height="82.0" rx="11.0" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.2"/>
   <text x="50.0" y="126.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">Total Collected</text>
-  <text x="50.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#111827" text-anchor="start">12.93B / 10B Preview</text>
-  <text x="50.0" y="174.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">129.3% raw target ratio</text>
+  <text x="50.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#111827" text-anchor="start">13.08B / 10B Preview</text>
+  <text x="50.0" y="174.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#50596C" text-anchor="start">130.8% raw target ratio</text>
   <rect x="313.0" y="104.0" width="257.0" height="82.0" rx="11.0" fill="#EEF9F0" stroke="#A6DDA9" stroke-width="1.2"/>
   <text x="327.0" y="126.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">Usable in Balanced Mix Now</text>
   <text x="327.0" y="153.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#06840D" text-anchor="start">10.00B (100.0%)</text>
@@ -55,9 +55,9 @@
   <rect x="322.0" y="270.0" width="470.0" height="14.0" rx="4.0" fill="#E5E7EB"/>
   <rect x="322.0" y="270.0" width="470.00" height="14.0" rx="4.0" fill="url(#hatch_banked)"/>
   <rect x="322.0" y="270.0" width="470.00" height="14.0" rx="4.0" fill="#06840D"/>
-  <text x="806.0" y="281.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">5.87B / 3.84B (152.8%)</text>
+  <text x="806.0" y="281.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="start">6.02B / 3.84B (156.7%)</text>
   <rect x="1008.0" y="267.0" width="112.0" height="20.0" rx="10.0" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
-  <text x="1064.0" y="280.5" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="700" fill="#7C3AED" text-anchor="middle">+2.03B Next</text>
+  <text x="1064.0" y="280.5" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10.5" font-weight="700" fill="#7C3AED" text-anchor="middle">+2.18B Next</text>
   <line x1="792.00" y1="226.0" x2="792.00" y2="294.0" stroke="#06840D" stroke-width="1.8" stroke-dasharray="4,3"/>
   <text x="787.00" y="307.0" font-family="'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="10" font-weight="700" fill="#06840D" text-anchor="end">Balanced Watermark: 100.0%</text>
   <text x="36.0" y="332.0" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#6B7280" text-anchor="start">SUB-STREAMS</text>
